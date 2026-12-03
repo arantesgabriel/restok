@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "project": "restok",
+  "environment": "preview",
+  "deployment": "https://restok-695r4jrat-arantesgabriels-projects.vercel.app/",
+  "commit": "",
+  "identity": "immutable-vercel",
+  "evidence": ""
+}
