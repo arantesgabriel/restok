@@ -1,0 +1,760 @@
+{
+  "browser": "Microsoft Edge 158 / Chromium, fixture local",
+  "larguras": [
+    {
+      "width": 320,
+      "height": 568,
+      "atual": {
+        "ativa": {
+          "width": 320,
+          "scrollWidth": 320,
+          "heading": [
+            12,
+            64,
+            244,
+            29
+          ],
+          "card": [
+            12,
+            116,
+            296,
+            104
+          ],
+          "search": [
+            12,
+            232,
+            244,
+            46
+          ],
+          "list": [
+            12,
+            356,
+            296,
+            899
+          ],
+          "sidebar": [
+            0,
+            0,
+            320,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            449,
+            320,
+            119
+          ],
+          "dock": [
+            0,
+            449,
+            320,
+            59
+          ],
+          "dialog": null
+        },
+        "busca": {
+          "width": 320,
+          "scrollWidth": 320,
+          "heading": [
+            12,
+            64,
+            244,
+            29
+          ],
+          "card": [
+            12,
+            116,
+            296,
+            104
+          ],
+          "search": [
+            12,
+            232,
+            244,
+            46
+          ],
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            320,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            449,
+            320,
+            119
+          ],
+          "dock": [
+            0,
+            449,
+            320,
+            59
+          ],
+          "dialog": null
+        },
+        "editar": {
+          "width": 320,
+          "scrollWidth": 320,
+          "heading": [
+            12,
+            64,
+            244,
+            29
+          ],
+          "card": [
+            12,
+            116,
+            296,
+            104
+          ],
+          "search": [
+            12,
+            232,
+            244,
+            46
+          ],
+          "list": [
+            12,
+            356,
+            296,
+            899
+          ],
+          "sidebar": [
+            0,
+            0,
+            320,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            449,
+            320,
+            119
+          ],
+          "dock": [
+            0,
+            449,
+            320,
+            59
+          ],
+          "dialog": [
+            0,
+            63,
+            320,
+            505
+          ]
+        },
+        "finalizada": {
+          "width": 320,
+          "scrollWidth": 320,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            320,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            508,
+            320,
+            60
+          ],
+          "dock": null,
+          "dialog": [
+            0,
+            156,
+            320,
+            412
+          ]
+        },
+        "vazia": {
+          "width": 320,
+          "scrollWidth": 320,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            320,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            508,
+            320,
+            60
+          ],
+          "dock": null,
+          "dialog": null
+        }
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "atual": {
+        "ativa": {
+          "width": 390,
+          "scrollWidth": 390,
+          "heading": [
+            16,
+            72,
+            306,
+            29
+          ],
+          "card": [
+            16,
+            132,
+            358,
+            116
+          ],
+          "search": [
+            16,
+            264,
+            306,
+            46
+          ],
+          "list": [
+            16,
+            400,
+            358,
+            895
+          ],
+          "sidebar": [
+            0,
+            0,
+            390,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            725,
+            390,
+            119
+          ],
+          "dock": [
+            0,
+            725,
+            390,
+            59
+          ],
+          "dialog": null
+        },
+        "busca": {
+          "width": 390,
+          "scrollWidth": 390,
+          "heading": [
+            16,
+            72,
+            306,
+            29
+          ],
+          "card": [
+            16,
+            132,
+            358,
+            116
+          ],
+          "search": [
+            16,
+            264,
+            306,
+            46
+          ],
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            390,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            725,
+            390,
+            119
+          ],
+          "dock": [
+            0,
+            725,
+            390,
+            59
+          ],
+          "dialog": null
+        },
+        "editar": {
+          "width": 390,
+          "scrollWidth": 390,
+          "heading": [
+            16,
+            72,
+            306,
+            29
+          ],
+          "card": [
+            16,
+            132,
+            358,
+            116
+          ],
+          "search": [
+            16,
+            264,
+            306,
+            46
+          ],
+          "list": [
+            16,
+            400,
+            358,
+            895
+          ],
+          "sidebar": [
+            0,
+            0,
+            390,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            725,
+            390,
+            119
+          ],
+          "dock": [
+            0,
+            725,
+            390,
+            59
+          ],
+          "dialog": [
+            0,
+            378,
+            390,
+            466
+          ]
+        },
+        "finalizada": {
+          "width": 390,
+          "scrollWidth": 390,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            390,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            784,
+            390,
+            60
+          ],
+          "dock": null,
+          "dialog": [
+            0,
+            451,
+            390,
+            393
+          ]
+        },
+        "vazia": {
+          "width": 390,
+          "scrollWidth": 390,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            390,
+            56
+          ],
+          "context": null,
+          "footer": [
+            0,
+            784,
+            390,
+            60
+          ],
+          "dock": null,
+          "dialog": null
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "atual": {
+        "ativa": {
+          "width": 1440,
+          "scrollWidth": 1440,
+          "heading": [
+            248,
+            36,
+            664,
+            34
+          ],
+          "card": [
+            248,
+            100,
+            880,
+            132
+          ],
+          "search": [
+            248,
+            244,
+            832,
+            46
+          ],
+          "list": [
+            248,
+            387,
+            880,
+            965
+          ],
+          "sidebar": [
+            0,
+            0,
+            216,
+            900
+          ],
+          "context": [
+            1152,
+            0,
+            256,
+            1376
+          ],
+          "footer": null,
+          "dock": null,
+          "dialog": null
+        },
+        "busca": {
+          "width": 1440,
+          "scrollWidth": 1440,
+          "heading": [
+            248,
+            36,
+            664,
+            34
+          ],
+          "card": [
+            248,
+            100,
+            880,
+            132
+          ],
+          "search": [
+            248,
+            244,
+            832,
+            46
+          ],
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            216,
+            900
+          ],
+          "context": [
+            1152,
+            0,
+            256,
+            900
+          ],
+          "footer": null,
+          "dock": null,
+          "dialog": null
+        },
+        "editar": {
+          "width": 1440,
+          "scrollWidth": 1440,
+          "heading": [
+            248,
+            36,
+            664,
+            34
+          ],
+          "card": [
+            248,
+            100,
+            880,
+            132
+          ],
+          "search": [
+            248,
+            244,
+            832,
+            46
+          ],
+          "list": [
+            248,
+            387,
+            880,
+            965
+          ],
+          "sidebar": [
+            0,
+            0,
+            216,
+            900
+          ],
+          "context": [
+            1152,
+            0,
+            256,
+            1376
+          ],
+          "footer": null,
+          "dock": null,
+          "dialog": [
+            496,
+            222,
+            448,
+            457
+          ]
+        },
+        "finalizada": {
+          "width": 1440,
+          "scrollWidth": 1440,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            216,
+            900
+          ],
+          "context": null,
+          "footer": null,
+          "dock": null,
+          "dialog": [
+            510,
+            255,
+            420,
+            391
+          ]
+        },
+        "vazia": {
+          "width": 1440,
+          "scrollWidth": 1440,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            216,
+            900
+          ],
+          "context": null,
+          "footer": null,
+          "dock": null,
+          "dialog": null
+        }
+      }
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "atual": {
+        "ativa": {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "heading": [
+            340,
+            36,
+            960,
+            34
+          ],
+          "card": [
+            340,
+            100,
+            1176,
+            132
+          ],
+          "search": [
+            340,
+            244,
+            1128,
+            46
+          ],
+          "list": [
+            340,
+            387,
+            1176,
+            965
+          ],
+          "sidebar": [
+            0,
+            0,
+            216,
+            1080
+          ],
+          "context": [
+            1540,
+            0,
+            256,
+            1376
+          ],
+          "footer": null,
+          "dock": null,
+          "dialog": null
+        },
+        "busca": {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "heading": [
+            340,
+            36,
+            960,
+            34
+          ],
+          "card": [
+            340,
+            100,
+            1176,
+            132
+          ],
+          "search": [
+            340,
+            244,
+            1128,
+            46
+          ],
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            216,
+            1080
+          ],
+          "context": [
+            1540,
+            0,
+            256,
+            1080
+          ],
+          "footer": null,
+          "dock": null,
+          "dialog": null
+        },
+        "editar": {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "heading": [
+            340,
+            36,
+            960,
+            34
+          ],
+          "card": [
+            340,
+            100,
+            1176,
+            132
+          ],
+          "search": [
+            340,
+            244,
+            1128,
+            46
+          ],
+          "list": [
+            340,
+            387,
+            1176,
+            965
+          ],
+          "sidebar": [
+            0,
+            0,
+            216,
+            1080
+          ],
+          "context": [
+            1540,
+            0,
+            256,
+            1376
+          ],
+          "footer": null,
+          "dock": null,
+          "dialog": [
+            736,
+            312,
+            448,
+            457
+          ]
+        },
+        "finalizada": {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            216,
+            1080
+          ],
+          "context": null,
+          "footer": null,
+          "dock": null,
+          "dialog": [
+            750,
+            345,
+            420,
+            391
+          ]
+        },
+        "vazia": {
+          "width": 1920,
+          "scrollWidth": 1920,
+          "heading": null,
+          "card": null,
+          "search": null,
+          "list": null,
+          "sidebar": [
+            0,
+            0,
+            216,
+            1080
+          ],
+          "context": null,
+          "footer": null,
+          "dock": null,
+          "dialog": null
+        }
+      }
+    }
+  ],
+  "excecoes": []
+}

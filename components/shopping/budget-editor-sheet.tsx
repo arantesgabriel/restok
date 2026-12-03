@@ -16,7 +16,7 @@ export function BudgetEditorSheet({ list, onClose, onSave }: { list: ShoppingLis
     if (!parsed.ok || parsed.value === undefined) { setError("Informe um orçamento válido, igual ou maior que zero."); return; }
     if (onClose()) onSave(parsed.value);
   };
-  return <Sheet formLayout title="Meta da compra" onClose={onClose} footer={<Button type="submit" form={formId} className={styles.full}>Salvar meta</Button>}>
+  return <Sheet purchase formLayout panelClassName={styles.budgetPanel} title="Meta da compra" onClose={onClose} footer={<Button type="submit" form={formId} className={styles.full}>Salvar meta</Button>}>
     <form id={formId} onSubmit={submit} noValidate className={styles.form}>
       <MoneyField label="Orçamento da compra" value={budget} onValueChange={(value) => { setBudget(value); setError(""); }} required initialFocus error={error || undefined} />
 

@@ -1,6 +1,9 @@
 .badge { display:inline-flex; align-items:center; gap:var(--space-1); color:var(--color-muted); font-size:var(--text-xs); }
 .badge[data-status=purchased] { color:var(--color-action); }
 .badge[data-status=already_have] { color:var(--color-info); }
+.statusOptions > p { margin-bottom:4px; font-size:var(--text-sm); }
+.statusOptions [role=group] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+.statusOptions [role=group] > button { padding-inline:4px; }
 .budget { display:grid; align-content:start; margin:0; padding:14px var(--space-4); border-radius:var(--radius-budget); background:var(--color-brand); color:var(--color-on-brand); container:budget / inline-size; }
 .values { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:var(--space-4); }
 .total,.balance { display:grid; grid-template-rows:auto auto; gap:3px; min-width:0; }
@@ -39,3 +42,25 @@
 }
 .budget[data-total-extreme=true] .values,.budget[data-balance-extreme=true] .values { grid-template-columns:minmax(0,1fr); }
 .budget[data-total-extreme=true] .balance,.budget[data-balance-extreme=true] .balance { text-align:start; }
+
+.budget { min-height:116px; padding:14px var(--space-4) 3px; border-radius:var(--radius-panel); }
+.values { align-items:start; }
+.total,.balance { gap:4px; }
+.total > span,.balance > span,.meta,.editBudget.editBudget { font-size:var(--text-xs); }
+.total strong { font-size:30px; font-weight:600; letter-spacing:-.03em; }
+.balance > b { margin-top:7px; font-weight:600; }
+.progress { height:4px; margin-block:var(--space-3) var(--space-2); }
+.target b,.editBudget.editBudget { font-weight:500; }
+.editBudget.editBudget { padding-inline:0; }
+@media (max-width:359px) {
+  .budget { min-height:104px; margin-bottom:4px; padding-block:12px 4px; }
+  .total strong { font-size:28px; }
+  .progress { margin-block:4px 6px; }
+}
+@media (min-width:1024px) {
+  .budget { min-height:132px; padding:22px var(--space-6) var(--space-2); }
+  .total strong { font-size:32px; }
+}
+@media (min-width:360px) and (max-width:1023px) {
+  .budget { margin-bottom:4px; }
+}

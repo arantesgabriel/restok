@@ -6,6 +6,7 @@ import { ProductsHome } from "@/components/products/products-home";
 import { ProductEditorSheet } from "@/components/products/product-editor-sheet";
 import { ReferenceContext } from "@/components/app/reference-context";
 import { AppShell } from "@/components/app/app-shell";
+import { PurchaseHouseSwitcher } from "@/components/app/purchase-house-switcher";
 import shellStyles from "@/components/app/app-shell.module.css";
 import { HouseholdManager } from "@/components/households/household-manager";
 import { HouseholdOnboarding } from "@/components/households/household-onboarding";
@@ -666,7 +667,8 @@ export default function RestokApp() {
   return <AppShell screen={screen} onChange={next=>{setScreen(next);setHistoryDetail(null);}} keyboardOpen={keyboardOpen}
     accountInitials={profileInitials} onProfileOpen={()=>setProfileEditorOpen(true)}
     houseName={activeHousehold?.name ?? "Casa"} onHouseOpen={() => setHouseholdManagerOpen(true)}
-    context={<>{screen === "shop" && !historyDetail && activeList && activeList.items.length > 0 ? <PurchaseContext list={activeList} onFinish={()=>setFinishOpen(true)} onFilter={filter=>{shoppingView.setQuery("");shoppingView.setFilter(filter);purchaseResultsRef.current?.scrollIntoView?.({behavior:"auto",block:"start"});}}/> : null}<ReferenceContext screen={screen} products={state.products} lists={state.lists} house={activeHousehold} onHouseOpen={()=>setHouseholdManagerOpen(true)}/></>}
+    purchaseHouseSwitcher={<PurchaseHouseSwitcher name={activeHousehold?.name ?? "Casa"} activeId={activeHousehold?.id} households={households.length ? households : activeHousehold ? [activeHousehold] : []} onSelect={activateHousehold} onManage={() => setScreen("people")} />}
+    context={screen === "shop" ? activeList && activeList.items.length > 0 ? <PurchaseContext list={activeList} onFinish={()=>setFinishOpen(true)} onFilter={filter=>{shoppingView.setQuery("");shoppingView.setFilter(filter);purchaseResultsRef.current?.scrollIntoView?.({behavior:"auto",block:"start"});}}/> : undefined : <ReferenceContext screen={screen} products={state.products} lists={state.lists} house={activeHousehold} onHouseOpen={()=>setHouseholdManagerOpen(true)}/>}
     contextLayout="desktop-only"
     noticeUrgent={Boolean(syncWarning || snapshotFailed || writeOperations.some(operation => operation.status === "failed"))}
     noticeTitle={syncWarning ? "Dados da casa sem atualização · ver aviso" : isSupabaseConfigured && (!isOnline || realtimeStatus !== "connected" || snapshotFailed || writeOperations.length > 0) ? !isOnline ? "Sem conexão · ver detalhes" : snapshotFailed || writeOperations.some(operation=>operation.status === "failed") ? "Alterações sem sincronizar · ver detalhes" : "Atualizações em andamento · ver detalhes" : undefined}
@@ -674,7 +676,7 @@ export default function RestokApp() {
     profile={<ActionMenu
           triggerClassName={shellStyles.profileTrigger}
           label={`Perfil de ${profileLabel}`}
-
+          placement={screen === "shop" ? "start" : "end"}
           items={[
             { label: "Editar meu nome", icon: <Pencil size={16} />, onSelect: () => setProfileEditorOpen(true) },
             { label: "Casas e pessoas", icon: <House size={16} />, onSelect: () => setHouseholdManagerOpen(true) },
@@ -685,11 +687,11 @@ export default function RestokApp() {
         {isSupabaseConfigured && (!isOnline || realtimeStatus !== "connected" || snapshotFailed || writeOperations.length > 0) ? <SyncStatus state={snapshotFailed || writeOperations.some(operation=>operation.status === "failed") ? "error" : "pending"} message={<div><p>{!isOnline ? "Sem conexão com a internet" : writeOperations.some((operation) => operation.status === "failed") ? "Há alterações sem sincronizar" : writeOperations.length ? "Sincronizando alterações…" : snapshotFailed ? "Não foi possível atualizar a lista" : "Reconectando atualizações em tempo real…"}</p><p>{!isOnline ? "As alterações ficam neste aparelho. Mantenha o app aberto para tentar novamente ao voltar a conexão." : writeOperations.some((operation) => operation.status === "failed") ? "Você pode tentar enviar as alterações novamente agora." : writeOperations.length ? `${writeOperations.length} alteração(ões) em envio.` : snapshotFailed ? "Vamos tentar carregar os dados novamente." : "A lista será atualizada quando a conexão voltar."}</p>{writeOperations.length ? <p>{writeOperations.map((operation) => operation.label).join(" · ")}</p> : null}</div>} onRetry={writeOperations.some(operation=>operation.status === "failed") ? ()=>writeOperations.filter(operation=>operation.status === "failed").forEach(operation=>operation.retry()) : undefined}/> : null}</>}
     dock={!keyboardOpen && screen === "shop" && activeList && activeList.items.length > 0 && !historyDetail ? <ShoppingDock pending={pending} total={listTotal(activeList)} resolved={resolved} count={activeList.items.length} purchased={activeList.items.filter(item=>item.status==="purchased").length} owned={activeList.items.filter(item=>item.status==="already_have").length} onPending={showPendingItems} onFinish={()=>setFinishOpen(true)} onAdd={()=>setAddItemOpen(true)}/> : !keyboardOpen && screen === "home" ? <div className={shellStyles.dockActions}><div><strong>{state.products.filter(product=>product.active).length} produtos</strong><small className={shellStyles.accountCaption}>catálogo recorrente</small></div><Button onClick={()=>setProductEditor("new")}><Plus size={17}/>Novo produto</Button></div> : undefined}
     overlays={<>{toast && !toastError ? <Toast message={toast} onDismiss={() => setToast(null)} transient visuallyHidden={keyboardOpen}/> : null}
-    {profileEditorOpen ? <ProfileEditorSheet name={profileName ?? ""} onClose={() => requestSheetClose(() => setProfileEditorOpen(false))} onSaved={(name) => { setProfileName(name); setToastError(false); setToast("Nome atualizado."); }} /> : null}
-    {deleteItem ? <Sheet title="Excluir item da compra?" description={deleteItem.name} onClose={()=>setDeleteItem(null)} footer={<><Button variant="secondary" onClick={()=>setDeleteItem(null)}>Cancelar</Button><Button variant="danger" onClick={confirmDeleteItem}>Excluir item</Button></>}><p>A exclusão afeta apenas esta compra. O produto continua no catálogo da casa.</p></Sheet> : null}
+    {profileEditorOpen ? <ProfileEditorSheet purchase={screen === "shop"} name={profileName ?? ""} onClose={() => requestSheetClose(() => setProfileEditorOpen(false))} onSaved={(name) => { setProfileName(name); setToastError(false); setToast("Nome atualizado."); }} /> : null}
+    {deleteItem ? <Sheet purchase title="Excluir item da compra?" description={deleteItem.name} onClose={()=>setDeleteItem(null)} footer={<><Button variant="secondary" onClick={()=>setDeleteItem(null)}>Cancelar</Button><Button variant="danger" className={shellStyles.purchaseDelete} onClick={confirmDeleteItem}>Excluir item</Button></>}><p>A exclusão afeta apenas esta compra. O produto continua no catálogo da casa.</p></Sheet> : null}
     {editorItem ? <ItemEditorSheet item={editorItem} lists={state.lists} onClose={() => requestSheetClose(() => setEditorItem(null))} onSave={saveItem} /> : null}
     {addItemOpen ? <AddItemSheet onClose={() => requestSheetClose(() => setAddItemOpen(false))} onAdd={addItem} /> : null}
-    {newPurchaseOpen ? <NewPurchaseSheet products={state.products} activeList={activeList} onClose={() => requestSheetClose(() => setNewPurchaseOpen(false))} onCreate={createPurchase} /> : null}
+    {newPurchaseOpen ? <NewPurchaseSheet purchase={screen === "shop"} products={state.products} activeList={activeList} onClose={() => requestSheetClose(() => setNewPurchaseOpen(false))} onCreate={createPurchase} /> : null}
     {finishOpen ? <ConfirmFinishSheet pending={pending} onClose={() => requestSheetClose(() => setFinishOpen(false))} onConfirm={finishPurchase} /> : null}
     {budgetEditor ? <BudgetEditorSheet list={budgetEditor} onClose={() => requestSheetClose(() => setBudgetEditor(null))} onSave={saveBudget} /> : null}
     {completeList ? <CompleteSheet list={completeList} onClose={() => requestSheetClose(() => setCompleteList(null))} onHistory={() => requestSheetClose(() => { setCompleteList(null); setScreen("history"); })} /> : null}

@@ -21,3 +21,9 @@
 .actions>button { flex:1; }
 .sr { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 @media(min-width:700px) { .page { padding-block:var(--space-12); } }
+.purchaseProfileActions { display:grid; gap:var(--space-2); width:100%; }
+@media (min-width:640px) {
+  .purchaseProfileActions { grid-template-columns:minmax(7rem,auto) 1fr; }
+  .purchaseProfileActions > button[type=submit] { grid-column:2; grid-row:1; }
+  .purchaseProfileActions > button:not([type=submit]) { grid-column:1; grid-row:1; }
+}

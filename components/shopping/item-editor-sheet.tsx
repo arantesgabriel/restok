@@ -9,7 +9,7 @@ import { moneyInput,parseMoney } from "@/lib/money";
 import { isValidQuantity } from "@/lib/quantity";
 import { CATEGORY_ORDER,type CategoryName,type ItemStatus,type ShoppingItem,type ShoppingList } from "@/lib/types";
 import { formatBRL,latestPriceFor,statusAfterPrice } from "@/lib/utils";
-import { Check,ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useId,useState,type FormEvent } from "react";
 import styles from "./purchase-sheets.module.css";
 import { StatusToggle } from "./status-toggle";
@@ -46,7 +46,7 @@ export function ItemEditorSheet({
     onSave({ ...item, name: name.trim() || item.name, category, quantity: Math.max(1, quantity), unitPrice: numericPrice, status: nextStatus });
   };
 
-  return <Sheet formLayout title={item.name} description="Atualize rápido enquanto você anda pelo mercado." onClose={onClose} footer={<Button type="submit" form={formId} className={styles.full}>{!statusChanged && numericPrice !== undefined && parsedPrice.ok && status === "pending" ? "Adicionar ao carrinho" : status === "purchased" ? "Atualizar carrinho" : "Salvar item"}<Check size={17} /></Button>}>
+  return <Sheet purchase formLayout panelClassName={styles.itemPanel} title={item.name} description="Atualize rápido enquanto você anda pelo mercado." onClose={onClose} footer={<Button type="submit" form={formId} className={styles.full}>{!statusChanged && numericPrice !== undefined && parsedPrice.ok && status === "pending" ? "Adicionar ao carrinho" : status === "purchased" ? "Atualizar carrinho" : "Salvar item"}</Button>}>
     <form id={formId} onSubmit={submit} className={styles.form}>
       {error && !error.startsWith("Informe um preço") ? <p role="alert" className={styles.error}>{error}</p> : null}
       <div className={styles.quantity}>

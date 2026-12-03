@@ -131,3 +131,55 @@
   .main,.main[data-has-dock=true] { padding-bottom:calc(var(--shell-measured-footer-height,9rem) + 12px + var(--space-4) + env(safe-area-inset-bottom)); }
 }
 @media(min-width:1024px) { .mobileFooter { display:none; } }
+
+[data-purchase-shell] .body { display:flex; flex-direction:column; }
+[data-purchase-shell] .main { display:flex; padding-bottom:0; }
+[data-purchase-shell] .workspace { width:min(calc(100% - 2 * var(--shell-gutter)),1456px); padding:0; gap:var(--space-6); }
+[data-purchase-shell] .content { display:flex; flex-direction:column; width:100%; min-height:0; animation:none; }
+[data-purchase-shell] .content > [data-empty-state] { place-content:center; flex:1; padding:0 0 var(--space-4); }
+[data-purchase-shell] .content > [data-empty-state] h2 { font-size:20px; font-weight:600; }
+[data-purchase-shell] .content > [data-empty-state] > span { color:var(--color-action); margin-bottom:var(--space-2); }
+[data-purchase-shell] .content > [data-empty-state] > button { margin-top:var(--space-4); }
+[data-purchase-shell] .globalTop > button[class] { display:inline-flex; width:auto; border-color:transparent; background:transparent; }
+[data-purchase-shell] .globalTop > button[class]:hover { background:var(--color-surface-soft); }
+.purchaseDelete.purchaseDelete { background:var(--color-surface-danger); color:var(--color-danger); border-color:var(--color-danger); }
+
+@media (max-width:1023px) {
+  [data-purchase-shell] .sidebar { min-height:calc(56px + env(safe-area-inset-top)); gap:0; }
+  [data-purchase-shell] .globalTop { justify-content:space-between; gap:var(--space-2); }
+  [data-purchase-shell] .globalTop > button[class] { max-width:min(52vw,14rem); padding-inline:var(--space-1); font-size:14px; }
+  [data-purchase-shell] .globalFooter { margin-left:0; }
+  [data-purchase-shell] .notice > summary { min-width:32px; justify-content:center; padding-inline:0; }
+  [data-purchase-shell] .notice > summary > svg { width:14px; }
+  [data-purchase-shell] .profileTrigger.profileTrigger { margin-inline-end:-6px; }
+  [data-purchase-shell] .main { padding-bottom:var(--shell-measured-footer-height,calc(60px + env(safe-area-inset-bottom))); }
+  [data-purchase-shell] .main[data-has-dock=true] { padding-bottom:var(--shell-measured-footer-height,calc(120px + env(safe-area-inset-bottom))); }
+  [data-purchase-shell] .content { padding-block:var(--space-4) 0; }
+  [data-purchase-shell] .content > [data-empty-state] { padding-bottom:40px; }
+  [data-purchase-shell] .content > [data-empty-state] h2 { max-width:16rem; }
+  [data-purchase-footer] { inset-inline:0; bottom:0; gap:0; background:var(--color-surface); padding-bottom:env(safe-area-inset-bottom); }
+  [data-purchase-footer] .navigation { width:100%; order:1; border-top:1px solid var(--color-line); }
+  [data-purchase-footer] .navigation button { min-height:59px; background:transparent; }
+  [data-purchase-footer] .dock { max-width:none; min-height:59px; padding:6px var(--shell-gutter); border:0; border-top:1px solid var(--color-line); border-radius:0; }
+  [data-purchase-footer] .dockActions { width:100%; }
+  [data-purchase-footer] .dockActions > button { font-size:14px; }
+  [data-purchase-footer] .dockActions > button:last-child { flex-shrink:0; padding-inline:var(--space-2); gap:6px; font-weight:500; }
+  [data-purchase-footer] .dockActions > button:last-child > svg { width:14px; }
+  [data-purchase-footer] .pending { padding:0; color:var(--color-ink); }
+  [data-purchase-footer] .pending span { font-size:14px; font-weight:600; }
+  [data-purchase-footer] .pending small { color:var(--color-muted); font-size:12px; }
+}
+@media (max-width:359px) {
+  [data-purchase-shell] .content { padding-top:var(--space-2); }
+}
+@media (min-width:1024px) {
+  [data-purchase-shell] { --shell-sidebar-width:216px; --shell-gutter:32px; }
+  [data-purchase-shell] .sidebar { padding:24px 12px 16px; gap:14px; }
+  [data-purchase-shell] .globalTop { display:flex; padding-inline:12px 4px; }
+  [data-purchase-shell] .wordmark { margin:0; }
+  [data-purchase-shell] .notice > summary { gap:var(--space-2); padding-inline:12px 0; }
+  [data-purchase-shell] .notice > summary > svg { width:14px; flex-shrink:0; }
+  [data-purchase-shell] .topbar { display:none; }
+  [data-purchase-shell] .content,[data-purchase-shell] .context { padding-block:36px var(--space-6); }
+  [data-purchase-shell] .content > [data-empty-state] { padding-bottom:56px; }
+}

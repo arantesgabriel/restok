@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useRef, type RefObject } from "react";
 import { CheckCircle2, MoreHorizontal, Plus, Search, ShoppingBasket } from "lucide-react";
 import { CATEGORY_ORDER, type CategoryName, type ShoppingItem, type ShoppingList } from "@/lib/types";
 import { listResolved, sortByName, statusLabel, type NameSortDirection } from "@/lib/utils";
@@ -51,15 +51,21 @@ export function ShoppingView({
   onUndo,
   onDelete,
 }: ShoppingViewProps) {
+  const searchRef = useRef<HTMLInputElement>(null);
   const clear = () => {
-    view.setQuery("");
-    view.setFilter("all");
+    if (view.query.trim()) {
+      view.setQuery("");
+      searchRef.current?.focus({ preventScroll: true });
+    } else {
+      view.setFilter("all");
+    }
   };
   const pendingCount = pending ?? list.items.filter((item) => item.status === "pending").length;
   const purchasedCount = list.items.filter(item => item.status === "purchased").length;
   const started = new Date(list.startedAt);
-  const formattedDate = Number.isNaN(started.getTime()) ? null : new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"numeric",month:"long"}).format(started).replace("-feira","");
+  const formattedDate = Number.isNaN(started.getTime()) ? null : new Intl.DateTimeFormat("pt-BR",{weekday:"short",day:"numeric",month:"long"}).format(started).replace(".,",",");
   const dateLabel = formattedDate ? formattedDate[0].toLocaleUpperCase("pt-BR") + formattedDate.slice(1) : null;
+  const noResults = list.items.length > 0 && view.filteredItems.length === 0;
   const showPending = () => {
     if (onPending) {
       onPending();
@@ -108,9 +114,9 @@ export function ShoppingView({
         </div>
       </div>
       <BudgetSummary list={list} onEdit={onBudget} />
-      <ShoppingToolbar view={view} />
-      <div ref={resultsRef} data-purchase-results>
-        <div className={styles.listHeading}><h2>Produtos <span aria-live="polite">· {view.filteredItems.length} {view.filteredItems.length === 1 ? "item" : "itens"}</span></h2><span>{view.shopViewMode === "category" ? "Por categoria" : view.shopViewMode === "alphabetical" ? "A–Z" : "Ordem da compra"}</span></div>
+      <ShoppingToolbar view={view} searchRef={searchRef} />
+      <div ref={resultsRef} data-purchase-results data-no-results={noResults || undefined}>
+        {!noResults ? <div className={styles.listHeading}><h2>Produtos <span aria-live="polite">· {view.filteredItems.length} {view.filteredItems.length === 1 ? "item" : "itens"}</span></h2><span>{view.shopViewMode === "category" ? "Por categoria" : view.shopViewMode === "alphabetical" ? "A–Z" : "Ordem da compra"}</span></div> : null}
         {view.filteredItems.length ? (
           view.shopViewMode === "category" ? (
             <div className={styles.groups}>
@@ -159,24 +165,17 @@ export function ShoppingView({
                     ? "Nenhum item encontrado"
                     : `Nenhum item em ${statusLabel(view.filter).toLocaleLowerCase("pt-BR")}`
             }
-            description={
-              !list.items.length
-                ? "Adicione itens para acompanhar a compra."
-                : view.query.trim()
-                  ? `Nada corresponde a “${view.query.trim()}”.`
-                  : "Troque a situação selecionada para ver outros itens."
-            }
+            description={!list.items.length ? "Adicione itens para acompanhar a compra." : undefined}
             action={(
-              <Button variant={list.items.length ? "secondary" : "primary"} onClick={list.items.length ? clear : onAdd}>
+              <Button onClick={list.items.length ? clear : onAdd}>
                 {list.items.length
-                  ? view.query.trim() ? "Limpar busca e filtros" : "Limpar filtro"
+                  ? view.query.trim() ? "Limpar busca" : "Limpar filtro"
                   : "Adicionar item"}
               </Button>
             )}
           />
         )}
       </div>
-      {list.items.length > 0 ? <p className={styles.bottomHint}>Toque na marcação para atualizar a compra. O ícone de casa indica “Já temos”.</p> : null}
     </div>
   );
 }
