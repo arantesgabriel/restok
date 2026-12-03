@@ -3,6 +3,42 @@ import { latestPriceFor, listTotal, monthLabel } from "@/lib/utils";
 
 export const historyDate = (list: ShoppingList) => list.finishedAt ?? list.startedAt;
 
+export type HistoryPeriod =
+  | { kind: "all" | "days" | "months" | "year" }
+  | { kind: "custom"; month: number; year: number };
+
+export function filterHistory(lists: ShoppingList[], period: HistoryPeriod, today: Date) {
+  if (period.kind === "all") return lists;
+
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const day = today.getDate();
+  let from: Date;
+  let until = new Date(year, month, day + 1);
+  switch (period.kind) {
+    case "days":
+      from = new Date(year, month, day - 29);
+      break;
+    case "months": {
+      const lastDay = new Date(year, month - 2, 0).getDate();
+      from = new Date(year, month - 3, Math.min(day, lastDay));
+      break;
+    }
+    case "year":
+      from = new Date(year, 0, 1);
+      until = new Date(year + 1, 0, 1);
+      break;
+    case "custom":
+      from = new Date(period.year, period.month, 1);
+      until = new Date(period.year, period.month + 1, 1);
+      break;
+  }
+  return lists.filter(list => {
+    const date = new Date(historyDate(list));
+    return date >= from && date < until;
+  });
+}
+
 export function completedHistory(lists: ShoppingList[]) {
   return lists.filter(list => list.status === "completed")
     .sort((a, b) => +new Date(historyDate(b)) - +new Date(historyDate(a)));
