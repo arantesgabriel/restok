@@ -44,7 +44,7 @@
 [data-purchase-sheet] .footer { padding-block:var(--space-3); }
 @media (max-width:639px) {
   .dialog:has([data-purchase-sheet]) { top:var(--purchase-sheet-viewport-top,0px); height:var(--purchase-sheet-viewport-height,100dvh); }
-  [data-purchase-sheet] { max-width:none; max-height:calc(var(--purchase-sheet-viewport-height,100dvh) * .94); border-radius:16px 16px 0 0; }
+  .panel:where([data-purchase-sheet]) { max-width:none; max-height:calc(var(--purchase-sheet-viewport-height,100dvh) * .94); border-radius:16px 16px 0 0; }
   [data-purchase-sheet] .header { padding-top:36px; }
   [data-purchase-sheet] .header::before { content:""; position:absolute; top:11px; left:calc(50% - 16px); width:32px; height:4px; border-radius:var(--radius-control); background:var(--color-line-strong); }
   [data-purchase-sheet] .header h2 { font-size:18px; }
