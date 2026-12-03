@@ -3,8 +3,21 @@ import type { Product, ShoppingList } from "../../lib/types";
 import { evidenceState } from "./fixtures";
 
 const scenario = new URLSearchParams(window.location.search).get("scenario") ?? "long";
-const refined = scenario === "compra-refinada" || scenario === "compra-refinada-vazia";
+const catalog = scenario.startsWith("catalogo");
+const refined = scenario === "compra-refinada" || scenario === "compra-refinada-vazia" || catalog;
 const state = evidenceState(scenario === "compra-refinada" ? "demo-v6" : scenario === "compra-refinada-vazia" ? "empty" : scenario);
+if (catalog) {
+  state.products = scenario === "catalogo-vazio" ? [] : [
+    { id: "agua", name: "Água com Gás (fardo)", category: "Bebidas", defaultQuantity: 24, active: true },
+    { id: "picanha", name: "Picanha suína", category: "Alimentos", defaultQuantity: 1, active: true },
+    { id: "cebola", name: "Cebola", category: "Alimentos", defaultQuantity: 1, active: true },
+    { id: "leite", name: "Leite condensado", category: "Alimentos", defaultQuantity: 3, active: true },
+    ...["Arroz", "Azeite", "Batata palha", "Chimichurri"].map((name, index): Product => ({
+      id: `fora-${index}`, name, category: "Alimentos", defaultQuantity: 1, active: false,
+    })),
+    { id: "sabonete", name: "Sabonete", category: "Higiene", defaultQuantity: 1, active: false },
+  ];
+}
 let releaseLoad: (() => void) | undefined;
 const loadGate = scenario === "loading" ? new Promise<void>(resolve => { releaseLoad = resolve; }) : Promise.resolve();
 export const releaseEvidenceLoad = () => releaseLoad?.();
@@ -30,7 +43,12 @@ export const loadRemoteState = async (target = context) => {
 };
 export const persistProfileName = async () => true;
 export const persistProduct = async (product: Product) => {
-  state.products = [...state.products.filter((row) => row.id !== product.id), product];
+  if (scenario === "catalogo-falha" && ++writeAttempt === 1) {
+    return { ok: false, message: "Falha simulada da fixture." } as const;
+  }
+  state.products = state.products.some(row => row.id === product.id)
+    ? state.products.map(row => row.id === product.id ? product : row)
+    : [...state.products, product];
   return { ok: true, synced: true } as const; // Fixture response only; no backend.
 };
 export const persistList = async (list: ShoppingList) => {

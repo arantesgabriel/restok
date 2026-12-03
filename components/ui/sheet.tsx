@@ -4,13 +4,13 @@ import { X } from "lucide-react";
 import { AccessibleDialog } from "@/components/accessible-dialog";
 import { IconButton } from "./icon-button";
 import styles from "./overlay.module.css";
-export function Sheet({title,titleIcon,description,children,onClose,wide=false,formLayout=false,purchase=false,panelClassName,footer}:{title:string;titleIcon?:ReactNode;description?:string;children:ReactNode;onClose:()=>void;wide?:boolean;formLayout?:boolean;purchase?:boolean;panelClassName?:string;footer?:ReactNode}) {
+export function Sheet({title,titleIcon,description,children,onClose,wide=false,formLayout=false,purchase=false,fitKeyboard=purchase,panelClassName,footer}:{title:string;titleIcon?:ReactNode;description?:string;children:ReactNode;onClose:()=>void;wide?:boolean;formLayout?:boolean;purchase?:boolean;fitKeyboard?:boolean;panelClassName?:string;footer?:ReactNode}) {
   const id=useId();
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
     const dialog = panel.current?.closest("dialog");
-    if (!purchase || !viewport || !dialog) return;
+    if (!fitKeyboard || !viewport || !dialog) return;
     const fitViewport = () => {
       const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 140;
       if (keyboard) {
@@ -28,7 +28,7 @@ export function Sheet({title,titleIcon,description,children,onClose,wide=false,f
       viewport.removeEventListener("resize", fitViewport);
       viewport.removeEventListener("scroll", fitViewport);
     };
-  }, [purchase]);
+  }, [fitKeyboard]);
   return <AccessibleDialog titleId={id} onClose={onClose} className={`restok-theme ${styles.dialog}`}>
     <section ref={panel} data-sheet-panel data-purchase-sheet={purchase || undefined} className={`${styles.panel} ${wide?styles.wide:""} ${formLayout?styles.formPanel:""} ${panelClassName ?? ""}`}>
       <header className={styles.header}>

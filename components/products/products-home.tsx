@@ -1,37 +1,134 @@
 "use client";
-import { ArrowDownAZ, ArrowDownZA, Plus, Search, PackagePlus, SlidersHorizontal } from "lucide-react";
+
+import { useRef, useState } from "react";
+import { ArrowDownAZ, ArrowDownZA, Plus, Search, ShoppingBasket, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import type { CategoryName, Product, ShoppingList } from "@/lib/types";
+import type { CategoryName, Product } from "@/lib/types";
 import type { NameSortDirection } from "@/lib/utils";
 import { ProductRow } from "./product-row";
 import { useProductView } from "./use-product-view";
 import styles from "./products.module.css";
 
 type Props = {
-  products:Product[]; lists:ShoppingList[]; householdName:string;
-  categorySort:Partial<Record<CategoryName,NameSortDirection>>;
-  onToggleCategorySort:(category:CategoryName)=>void;
-  onNewPurchase:()=>void; onAddProduct:()=>void; onManageHousehold:()=>void;
-  onAddToPurchase?:(product:Product)=>void;
-  onToggleProduct:(id:string)=>void; onEditProduct:(product:Product)=>void;
+  products: Product[];
+  categorySort: Partial<Record<CategoryName, NameSortDirection>>;
+  onToggleCategorySort: (category: CategoryName) => void;
+  onAddProduct: () => void;
+  onAddToPurchase?: (product: Product) => void;
+  onToggleProduct: (id: string, selected: boolean) => void;
+  onEditProduct: (product: Product) => void;
 };
-export function ProductsHome({products,lists,householdName,categorySort,onToggleCategorySort,onNewPurchase,onAddProduct,onToggleProduct,onEditProduct,onManageHousehold,onAddToPurchase}:Props) {
-  const view=useProductView(products,categorySort);
-  const currentList=lists.find(list=>list.status==="active");
-  const renderRow=(product:Product)=><ProductRow key={product.id} product={product} onEdit={()=>onEditProduct(product)} onToggle={()=>onToggleProduct(product.id)} onAdd={onAddToPurchase ? ()=>onAddToPurchase(product) : undefined}/>;
-  return <div className={styles.page}>
-    <header className={styles.heading}><div><h1>Produtos da casa</h1><p className={styles.description}>{products.filter(p=>p.active).length} produtos frequentes</p></div><Button className={styles.desktopAdd} onClick={onAddProduct}><Plus size={17}/>Novo produto</Button></header>
-    <p className={styles.house}>Organizado para {householdName}</p>
-    <div className={styles.toolbar}><SearchField label="Buscar produtos da casa" value={view.query} onValueChange={view.setQuery}/><ActionMenu label="Organizar produtos" items={[{label:"Ordem do catálogo",onSelect:()=>view.setViewMode("list")},{label:"Agrupar por categoria",onSelect:()=>view.setViewMode("category")},{label:"Ordenar por nome A–Z",onSelect:()=>view.setViewMode("alphabetical")},{label:currentList ? `Compra: ${currentList.name}` : "Nova compra",onSelect:onNewPurchase},{label:"Casas e pessoas",onSelect:onManageHousehold}]}><SlidersHorizontal size={18}/></ActionMenu></div>
-    <div className={styles.chips} role="group" aria-label="Categorias dos produtos">{(["Todos",...new Set(products.filter(p=>p.active).map(p=>p.category))] as const).map(category=><Button key={category} variant="secondary" aria-pressed={view.category===category} onClick={()=>view.setCategory(category)}>{category}</Button>)}</div>
-    <section aria-labelledby="products-heading"><h2 id="products-heading" data-products-heading tabIndex={-1} className={styles.sectionTitle}>Produtos da casa <span>{view.active.length} encontrados</span></h2>
-      {view.query.trim()?<p role="status" className={styles.meta}>{view.resultCount} {view.resultCount===1?"produto encontrado":"produtos encontrados"}</p>:null}
-      {view.active.length ? view.viewMode==="category" ? <div className={styles.groups}>{view.grouped.map(section=><section key={section.category}><header className={styles.categoryHeading}><h3>{section.category}</h3><IconButton label={`${section.category} em ordem ${section.direction==="desc"?"Z–A":"A–Z"}. Alternar ordem alfabética`} aria-pressed={section.direction==="desc"} onClick={()=>onToggleCategorySort(section.category)}>{section.direction==="desc"?<ArrowDownZA size={17}/>:<ArrowDownAZ size={17}/>}</IconButton></header><div className={styles.rows}>{section.products.map(renderRow)}</div></section>)}</div> : <div className={styles.rows}>{(view.viewMode==="list" ? view.active : view.sorted).map(renderRow)}</div> : view.query.trim() ? !view.inactive.length ? <EmptyState variant="compact" icon={<Search size={24}/>} title="Nenhum produto encontrado" description="Tente outro nome ou limpe a busca." action={<Button variant="secondary" onClick={()=>{view.setQuery("");view.setCategory("Todos");}}>Limpar busca e filtros</Button>}/> : null : <EmptyState variant="first-use" icon={<PackagePlus size={24}/>} title="Sua lista está vazia" description={view.inactive.length?"Todos os produtos recorrentes estão inativos. Reative um item ou adicione um novo.":"Adicione os itens que não podem faltar em casa."}/>}
-    </section>
-    {view.inactive.length?<details open={view.active.length===0} className={styles.inactive}><summary data-inactive-products-summary>Produtos inativos <span>{view.inactive.length}</span></summary><div className={styles.rows}>{view.inactive.map(renderRow)}</div></details>:null}
-  </div>;
+
+export function ProductsHome({ products, categorySort, onToggleCategorySort, onAddProduct, onToggleProduct, onEditProduct, onAddToPurchase }: Props) {
+  const view = useProductView(products, categorySort);
+  const search = useRef<HTMLInputElement>(null);
+  const page = useRef<HTMLDivElement>(null);
+  const [change, setChange] = useState<{ product: Product; selected: boolean; undone: boolean } | null>(null);
+  const empty = products.length === 0;
+  const noResults = !empty && view.resultCount === 0;
+  const categories = [...new Set(products.map(product => product.category))];
+
+  function select(product: Product, selected: boolean, undone = false) {
+    setChange({ product, selected, undone });
+    onToggleProduct(product.id, selected);
+    window.requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const switches = page.current?.querySelectorAll<HTMLButtonElement>("[data-product-toggle-id]");
+      Array.from(switches ?? []).find(control => control.dataset.productToggleId === product.id)?.focus();
+    });
+  }
+
+  function renderRow(product: Product) {
+    return <ProductRow key={product.id} product={product}
+      onEdit={() => onEditProduct(product)}
+      onToggle={() => select(product, !product.active)}
+      onAdd={onAddToPurchase ? () => onAddToPurchase(product) : undefined} />;
+  }
+
+  return (
+    <div ref={page} className={styles.page} data-catalog-empty={empty || noResults || undefined}>
+      <header className={styles.heading}>
+        <h1>Produtos da casa</h1>
+        {!empty && <Button className={styles.desktopAdd} onClick={onAddProduct}><Plus size={16} />Novo produto</Button>}
+      </header>
+      <div className={styles.toolbar}>
+        <SearchField inputRef={search} label="Buscar produtos da casa" value={view.query} onValueChange={view.setQuery} />
+        <ActionMenu label="Organizar produtos" triggerClassName={styles.organize} menuClassName={styles.menu} items={[
+          { label: "Ordem do catálogo", selected: view.viewMode === "list", onSelect: () => view.setViewMode("list") },
+          { label: "Agrupar por categoria", selected: view.viewMode === "category", onSelect: () => view.setViewMode("category") },
+          { label: "Ordenar por nome A–Z", selected: view.viewMode === "alphabetical", onSelect: () => view.setViewMode("alphabetical") },
+        ]}><SlidersHorizontal size={18} /></ActionMenu>
+      </div>
+      <div className={styles.chips} role="group" aria-label="Categorias dos produtos">
+        {(["Todos", ...categories] as const).map(category => (
+          <Button key={category} variant="secondary" aria-pressed={view.category === category} onClick={() => view.setCategory(category)}>{category}</Button>
+        ))}
+      </div>
+
+      {empty || noResults ? (
+        <div className={styles.empty} aria-live="polite">
+          <EmptyState
+            icon={empty ? <ShoppingBasket size={18} /> : <Search size={18} />}
+            title={empty ? "Seu catálogo está vazio" : "Nenhum produto encontrado"}
+            description={empty ? "Adicione seu primeiro produto para começar." : undefined}
+            action={empty ? <Button onClick={onAddProduct}>Novo produto</Button> : (
+              <Button onClick={() => { view.setQuery(""); view.setCategory("Todos"); search.current?.focus(); }}>
+                Limpar busca e filtros
+              </Button>
+            )}
+          />
+        </div>
+      ) : (
+        <div className={styles.sections}>
+          <section aria-labelledby="selected-products">
+            <div className={styles.sectionHeading}>
+              <h2 id="selected-products">Selecionados para a próxima compra</h2>
+              <ProductCount count={view.active.length} />
+            </div>
+            <p className={styles.description}>Incluídos automaticamente na próxima compra.</p>
+            {view.active.length > 0 && (view.viewMode === "category" ? (
+              <div className={styles.groups}>
+                {view.grouped.map(section => (
+                  <section key={section.category} className={styles.category}>
+                    <header className={styles.categoryHeading}>
+                      <h3>{section.category}</h3>
+                      <IconButton label={`${section.category} em ordem ${section.direction === "desc" ? "Z–A" : "A–Z"}. Alternar ordem alfabética`} aria-pressed={section.direction === "desc"} onClick={() => onToggleCategorySort(section.category)}>
+                        {section.direction === "desc" ? <ArrowDownZA size={16} /> : <ArrowDownAZ size={16} />}
+                      </IconButton>
+                    </header>
+                    <div className={styles.rows}>{section.products.map(renderRow)}</div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.rows}>{(view.viewMode === "list" ? view.active : view.sorted).map(renderRow)}</div>
+            ))}
+          </section>
+          <section className={styles.outside} aria-labelledby="outside-products">
+            <div className={styles.sectionHeading}>
+              <h2 id="outside-products">Fora da próxima compra</h2>
+              <ProductCount count={view.inactive.length} />
+            </div>
+            {view.inactive.length > 0 && <div className={styles.rows}>{view.inactive.map(renderRow)}</div>}
+          </section>
+          {change && (
+            <div className={styles.selectionFeedback}>
+              <span role="status">{change.product.name} {change.undone
+                ? change.selected ? "voltou para a próxima compra." : "voltou para fora da próxima compra."
+                : change.selected ? "incluído na próxima compra." : "removido da próxima compra."}</span>
+              {!change.undone && <Button variant="quiet" onClick={() => select(change.product, !change.selected, true)}>Desfazer</Button>}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ProductCount({ count }: { count: number }) {
+  return <span>{count} {count === 1 ? "produto" : "produtos"}</span>;
 }

@@ -25,19 +25,18 @@ describe("recurring products", () => {
     await screen.findByRole("button", { name: "Perfil de Ana" });
 
     fireEvent.click(screen.getAllByRole("button", { name: "Casa" })[0]);
-    const deactivate = screen.getByRole("button", { name: "Desativar Café" });
-    deactivate.focus();
-    fireEvent.click(deactivate);
+    const selected = screen.getByRole("region", { name: "Selecionados para a próxima compra" });
+    const outside = screen.getByRole("region", { name: "Fora da próxima compra" });
+    const name = "Café na próxima compra";
+    const toggle = within(selected).getByRole("switch", { name });
+    toggle.focus();
+    fireEvent.click(toggle);
 
-    expect(screen.queryByRole("button", { name: "Desativar Café" })).toBeNull();
-    const inactiveSummary = screen.getByText("Produtos inativos").closest("summary")!;
-    await waitFor(() => expect(document.activeElement).toBe(inactiveSummary));
-    fireEvent.click(inactiveSummary);
-    const activate = screen.getByRole("button", { name: "Ativar Café" });
-    activate.focus();
-    fireEvent.click(activate);
-    const activeToggle = await screen.findByRole("button", { name: "Desativar Café" });
-    await waitFor(() => expect(document.activeElement).toBe(activeToggle));
+    const moved = within(outside).getByRole("switch", { name, checked: false });
+    await waitFor(() => expect(document.activeElement).toBe(moved));
+    fireEvent.click(screen.getByRole("button", { name: "Desfazer" }));
+    expect(within(selected).getByRole("switch", { name, checked: true })).toBeTruthy();
+    expect(screen.getByText("Café voltou para a próxima compra.")).toBeTruthy();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Compra" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Menu da compra" }));

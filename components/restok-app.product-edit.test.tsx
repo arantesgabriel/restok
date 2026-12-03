@@ -12,15 +12,15 @@ it("edits inactive catalog metadata, preserves purchase snapshots and selects th
   fireEvent.click(screen.getAllByRole("button",{name:"Casa"})[0]);
   fireEvent.click(screen.getByRole("button",{name:"Editar Café"}));
   const dialog=await screen.findByRole("dialog",{name:"Editar produto"});
-  fireEvent.change(within(dialog).getByLabelText("Nome"),{target:{value:"Café moído QA"}});
+  fireEvent.change(within(dialog).getByLabelText("Nome do produto"),{target:{value:"Café moído QA"}});
   fireEvent.change(within(dialog).getByLabelText("Quantidade"),{target:{value:"3"}});
   fireEvent.change(within(dialog).getByLabelText("Categoria"),{target:{value:"Bebidas"}});
-  fireEvent.click(within(dialog).getByRole("button",{name:/Salvar produto/}));
+  fireEvent.click(within(dialog).getByRole("button",{name:"Salvar alterações"}));
   await waitFor(()=>expect(persistProduct).toHaveBeenCalledTimes(1));
   expect(vi.mocked(persistProduct).mock.calls[0][0]).toMatchObject({name:"Café moído QA",defaultQuantity:3,category:"Bebidas",active:false});
   expect(persistList).not.toHaveBeenCalled();
   await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
-  fireEvent.click(screen.getByRole("button",{name:"Ativar Café moído QA"}));
+  fireEvent.click(screen.getByRole("switch",{name:"Café moído QA na próxima compra"}));
   await waitFor(()=>expect(persistProduct).toHaveBeenCalledTimes(2));
   fireEvent.click(screen.getAllByRole("button",{name:"Compra"})[0]);
   expect(screen.getByRole("button",{name:"Editar Café"})).toBeTruthy();
