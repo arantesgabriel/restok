@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemoteContext } from "@/lib/supabase/data";
@@ -121,10 +121,11 @@ describe("household boot and activation", () => {
   });
 
   it("does not activate a new household when its snapshot fails", async () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList);
     await open(); await home();
     remote.snapshot.mockResolvedValue(null);
     fireEvent.click(screen.getByRole("button", { name: "Casas e pessoas: Casa A" }));
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "b" } });
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Trocar casa" })).getByRole("button", { name: /^Casa B/ }));
     await waitFor(()=>expect(screen.getAllByRole("alert").some(node=>/A casa atual continua selecionada/.test(node.textContent ?? ""))).toBe(true));
     expect(localStorage.getItem(preference())).toBe("a");
     expect(screen.getByRole("button", { name: "Editar Somente casa a" })).toBeTruthy();

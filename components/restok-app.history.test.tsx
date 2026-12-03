@@ -108,12 +108,12 @@ describe("purchase history", () => {
     fireEvent.click(screen.getAllByRole("button", {name:"Casa"})[0]);
     fireEvent.click(screen.getByRole("button", {name:"Editar Cebola"}));
     const dialog = await screen.findByRole("dialog", {name:"Editar produto"});
-    fireEvent.change(within(dialog).getByLabelText("Nome"), {target:{value:"Catálogo atualizado"}});
+    fireEvent.change(within(dialog).getByLabelText("Nome do produto"), {target:{value:"Catálogo atualizado"}});
     fireEvent.change(within(dialog).getByLabelText("Categoria"), {target:{value:"Bebidas"}});
     fireEvent.change(within(dialog).getByLabelText("Quantidade"), {target:{value:"999"}});
-    fireEvent.click(within(dialog).getByRole("button", {name:"Salvar produto"}));
+    fireEvent.click(within(dialog).getByRole("button", {name:"Salvar alterações"}));
     await waitFor(()=>expect(screen.queryByRole("dialog")).toBeNull());
-    fireEvent.click(screen.getByRole("button", {name:"Desativar Catálogo atualizado"}));
+    fireEvent.click(screen.getByRole("switch", {name:"Catálogo atualizado na próxima compra"}));
     fireEvent.click(screen.getAllByRole("button", {name:"Histórico"})[0]);
     fireEvent.click(screen.getByRole("button", {name:/Compra recente/}));
     expect(screen.getByRole("heading", {name:"Cebola"})).toBeTruthy();

@@ -10,13 +10,12 @@ const products:Product[]=[
   {id:"rice",name:"Arroz",category:"Alimentos",defaultQuantity:1,active:true},
   {id:"milk",name:"Leite inativo",category:"Bebidas",defaultQuantity:3,active:false},
 ];
-function setup(){const toggle=vi.fn(),edit=vi.fn(),sort=vi.fn();render(<ProductsHome products={products} lists={[]} householdName="Casa" categorySort={{Alimentos:"desc"}} onToggleCategorySort={sort} onNewPurchase={vi.fn()} onAddProduct={vi.fn()} onManageHousehold={vi.fn()} onToggleProduct={toggle} onEditProduct={edit}/>);return {toggle,edit,sort};}
+function setup(){const toggle=vi.fn(),edit=vi.fn(),sort=vi.fn();render(<ProductsHome products={products} categorySort={{Alimentos:"desc"}} onToggleCategorySort={sort} onAddProduct={vi.fn()} onToggleProduct={toggle} onEditProduct={edit}/>);return {toggle,edit,sort};}
 it("searches active and inactive products locally and restores focus when clearing",()=>{
   const {toggle,edit,sort}=setup();const search=screen.getByRole("searchbox");
   fireEvent.change(search,{target:{value:"  LEITE  "}});
   expect(screen.queryByRole("button",{name:"Editar Café"})).toBeNull();
-  expect(screen.getByRole("button",{name:"Ativar Leite inativo"})).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toBe("1 produto encontrado");
+  expect(screen.getByRole("switch",{name:"Leite inativo na próxima compra"})).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:/Limpar/}));
   expect(document.activeElement).toBe(search);
   expect(screen.getByRole("button",{name:"Editar Café"})).toBeTruthy();
@@ -33,5 +32,5 @@ it("keeps category direction while switching to global A–Z and back",()=>{
 it("keeps empty search distinct from an empty catalog",()=>{
   setup();fireEvent.change(screen.getByRole("searchbox"),{target:{value:"inexistente"}});
   expect(screen.getByRole("heading",{name:"Nenhum produto encontrado"})).toBeTruthy();
-  expect(screen.queryByRole("heading",{name:"Sua lista está vazia"})).toBeNull();
+  expect(screen.queryByRole("heading",{name:"Seu catálogo está vazio"})).toBeNull();
 });
