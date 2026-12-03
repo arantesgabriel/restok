@@ -3,19 +3,31 @@ import type { Product, ShoppingList } from "../../lib/types";
 import { evidenceState } from "./fixtures";
 
 const scenario = new URLSearchParams(window.location.search).get("scenario") ?? "long";
-const state = evidenceState(scenario);
+const refined = scenario === "compra-refinada" || scenario === "compra-refinada-vazia";
+const state = evidenceState(scenario === "compra-refinada" ? "demo-v6" : scenario === "compra-refinada-vazia" ? "empty" : scenario);
 let releaseLoad: (() => void) | undefined;
 const loadGate = scenario === "loading" ? new Promise<void>(resolve => { releaseLoad = resolve; }) : Promise.resolve();
 export const releaseEvidenceLoad = () => releaseLoad?.();
 let writeAttempt = 0;
 let releaseWrite: (() => void) | undefined;
 export const releaseEvidenceWrite = () => releaseWrite?.();
-const context = { userId: "fixture-person", householdId: "fixture-house", householdName: scenario === "demo-v6" ? "Nossa Casa" : "Casa ilustrativa", profileName: "Pessoa de teste", email: null, role: "owner", client: {} } as RemoteContext;
+const context = { userId: "fixture-person", householdId: "fixture-house", householdName: refined ? "Minha casa" : scenario === "demo-v6" ? "Nossa Casa" : "Casa ilustrativa", profileName: refined ? "Pessoa QA Restok" : "Pessoa de teste", email: null, role: "owner", client: {} } as RemoteContext;
+const houses = [{ id: context.householdId, name: context.householdName, role: context.role, createdAt: "2026-01-01" }];
+if (refined) houses.push(
+  { id: "fixture-parents", name: "Casa dos pais", role: "member", createdAt: "2026-01-02" },
+  { id: "fixture-apartment", name: "Apartamento", role: "owner", createdAt: "2026-01-03" },
+);
 export const activeHouseholdStorageKey = (userId: string) => `restok-active-household:${userId}`;
-export const resolveRemoteContext = async () => context;
+export const resolveRemoteContext = async (preferredId?: string | null) => {
+  const house = houses.find(({ id }) => id === preferredId);
+  return house ? { ...context, householdId: house.id, householdName: house.name, role: house.role } : context;
+};
 export const loadCurrentProfile = async () => ({ userId: context.userId, email: null, displayName: context.profileName });
-export const loadUserHouseholds = async () => [{ id: context.householdId, name: context.householdName, role: context.role, createdAt: "2026-01-01" }];
-export const loadRemoteState = async () => { await loadGate; return scenario === "error" ? null : ({ ...context, state: structuredClone(state) }); };
+export const loadUserHouseholds = async () => houses;
+export const loadRemoteState = async (target = context) => {
+  await loadGate;
+  return scenario === "error" ? null : { ...target, state: target.householdId === context.householdId ? structuredClone(state) : evidenceState("empty") };
+};
 export const persistProfileName = async () => true;
 export const persistProduct = async (product: Product) => {
   state.products = [...state.products.filter((row) => row.id !== product.id), product];
@@ -33,9 +45,9 @@ export const createShoppingListWithItems = async (list: ShoppingList) => {
   state.lists = [list, ...state.lists.map((row) => ({ ...row, status: "completed" as const }))];
   return { ok: true, synced: true } as const; // Fixture response only; no backend.
 };
-export const loadHouseholdMembers = async () => [
-  { userId: context.userId, displayName: "Pessoa de teste", role: "owner", isSelf: true, joinedAt: "2026-01-01" },
-  ...["A", "B"].map((suffix) => ({ userId: `fixture-${suffix}`, displayName: `Participante com nome longo ${"Compartilhado ".repeat(4)}${suffix}`.padEnd(80, suffix).slice(0, 80), role: "member", isSelf: false, joinedAt: "2026-01-01" })),
+export const loadHouseholdMembers = async (householdId?: string) => [
+  { userId: context.userId, displayName: context.profileName, role: "owner", isSelf: true, joinedAt: "2026-01-01" },
+  ...["A", "B"].slice(0, householdId === "fixture-apartment" ? 0 : householdId === "fixture-parents" ? 1 : 2).map((suffix) => ({ userId: `fixture-${suffix}`, displayName: `Participante com nome longo ${"Compartilhado ".repeat(4)}${suffix}`.padEnd(80, suffix).slice(0, 80), role: "member", isSelf: false, joinedAt: "2026-01-01" })),
 ];
 export const loadHouseholdInvites = async () => [];
 export const acceptHouseholdInvite = async () => null;

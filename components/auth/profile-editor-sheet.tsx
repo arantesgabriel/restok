@@ -6,13 +6,15 @@ import { Sheet } from "@/components/ui/sheet";
 import { persistProfileName } from "@/lib/supabase/data";
 import { AuthError } from "./auth-error";
 import styles from "./auth.module.css";
-export function ProfileEditorSheet({name,onClose,onSaved}:{name:string;onClose:()=>boolean;onSaved:(name:string)=>void}) {
+export function ProfileEditorSheet({name,onClose,onSaved,purchase=false}:{name:string;onClose:()=>boolean;onSaved:(name:string)=>void;purchase?:boolean}) {
   const [value,setValue]=useState(name);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const lock=useRef(false);
   const close=()=>{if(!lock.current)onClose();};
-  return <Sheet title="Seu nome" description="Este nome identifica você para as pessoas das suas casas." onClose={close} footer={<div className={styles.actions}><Button variant="secondary" disabled={busy} onClick={close}>Cancelar</Button><Button type="submit" form="profile-name-form" busy={busy}>{busy ? "Salvando…" : "Salvar nome"}</Button></div>}>
+  const cancel = <Button variant="secondary" disabled={busy} onClick={close}>Cancelar</Button>;
+  const save = <Button type="submit" form="profile-name-form" busy={busy}>{busy ? "Salvando…" : "Salvar nome"}</Button>;
+  return <Sheet purchase={purchase} title="Seu nome" description="Este nome identifica você para as pessoas das suas casas." onClose={close} footer={purchase ? <div className={styles.purchaseProfileActions}>{save}{cancel}</div> : <div className={styles.actions}>{cancel}{save}</div>}>
     <form id="profile-name-form" className={styles.form} onSubmit={async event=>{
       event.preventDefault();if(lock.current)return;
       const clean=value.trim();

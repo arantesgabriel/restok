@@ -12,7 +12,7 @@ it("keeps a single first-item action and preserves finish in the menu for an emp
   const {container}=render(<RestokApp/>);
   await screen.findByRole("button",{name:"Perfil de Ana"});
   expect(container.querySelector("[data-shopping-dock]")).toBeNull();
-  expect(screen.getByRole("complementary",{name:"Contexto da tela"})).toBeTruthy();
+  expect(screen.queryByRole("complementary",{name:"Contexto da tela"})).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"Menu da compra"}));
   fireEvent.click(screen.getByRole("menuitem",{name:"Finalizar compra"}));
   expect(await screen.findByRole("dialog")).toBeTruthy();
@@ -68,6 +68,10 @@ it("clears a search without resetting the chosen status or writing data",async()
   const input=screen.getByRole("searchbox",{name:"Buscar na lista"});
   fireEvent.change(input,{target:{value:"não existe"}});
   expect(screen.getByRole("heading",{name:"Nenhum item encontrado"})).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:"Limpar busca"}));
+  expect(document.activeElement).toBe(input);
+  expect(screen.getByRole("button",{name:"Editar Café grátis"})).toBeTruthy();
+  fireEvent.change(input,{target:{value:"não existe"}});
   fireEvent.click(screen.getByRole("button",{name:"Limpar buscar na lista"}));
   expect(document.activeElement).toBe(input);
   expect(screen.getByRole("button",{name:"Editar Café grátis"})).toBeTruthy();

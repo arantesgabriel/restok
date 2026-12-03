@@ -36,11 +36,11 @@ export function AddItemSheet({
     if (!onClose()) return;
     onAdd({ name: name.trim(), quantity: Math.max(1, quantity), category, unitPrice: numericPrice, status: numericPrice !== undefined ? "purchased" : "pending" }, addToHome);
   };
-  return <Sheet formLayout title="Adicionar item" onClose={onClose} footer={<Button type="submit" form={formId} className={styles.full}>Adicionar à compra</Button>}>
+  return <Sheet purchase formLayout title="Adicionar item" onClose={onClose} footer={<Button type="submit" form={formId} className={styles.full}>Adicionar à compra</Button>}>
     <form id={formId} onSubmit={submit} className={styles.form}>
       {error && !error.startsWith("Informe um preço") ? <p role="alert" className={styles.error}>{error}</p> : null}
       <Field label="Nome do produto" initialFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="Ex.: Iogurte natural"  />
-      <div className={styles.fields}>
+      <div className={`${styles.fields} ${styles.addFields}`}>
         <label className={styles.label}>Quantidade<div className={styles.quantityControl}><QuantityStepper quantity={quantity} onChange={setQuantity} /></div></label>
         <Select label="Categoria" value={category} onChange={(event) => setCategory(event.target.value as CategoryName)}>{categoryOptions.map((option) => <option key={option}>{option}</option>)}</Select>
       </div>

@@ -8,7 +8,7 @@ import shoppingStyles from "./shopping.module.css";
 
 export function StatusToggle({ value, onChange }: { value: ItemStatus; onChange: (value: ItemStatus) => void }) {
   return (
-    <div className="restok-theme">
+    <div className={`restok-theme ${styles.statusOptions}`}>
       <p>Situação</p>
       <OptionGroup
         label="Situação"

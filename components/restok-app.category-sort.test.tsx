@@ -9,10 +9,11 @@ import { categoryNameSortKey } from "@/lib/utils";
 
 
 const namesIn = (category: string) => {
-  const control = screen.getByRole("button", { name: new RegExp(`^${category} em ordem`) });
+  const main = screen.getByRole("main");
+  const control = within(main).getByRole("button", { name: new RegExp(`^${category} em ordem`) });
   const section = control.closest("section");
   if (!section) throw new Error(`missing ${category} section`);
-  return within(section).getAllByText(/.+/).map((node) => node.textContent ?? "").filter((text) => text !== category);
+  return Array.from(section.querySelectorAll('button[aria-label^="Editar "]'), (node) => node.getAttribute("aria-label")?.slice("Editar ".length));
 };
 
 describe("house category order", () => {

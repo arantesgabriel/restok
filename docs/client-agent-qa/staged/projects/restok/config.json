@@ -1,0 +1,30 @@
+{
+  "project": "restok",
+  "environment": "preview",
+  "scopes": [
+    "smoke",
+    "compra-ui",
+    "menus-ui"
+  ],
+  "viewports": {
+    "desktop": [
+      1440,
+      900
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "backendOrigin": "https://gweynnnjcqafkhpynmrx.supabase.co",
+  "forbiddenHosts": [
+    "vercel.com",
+    "github.com",
+    "supabase.com",
+    "app.supabase.com",
+    "restok.vercel.app"
+  ],
+  "deployment": null,
+  "commit": null,
+  "candidateOrigin": "https://restok-695r4jrat-arantesgabriels-projects.vercel.app/"
+}

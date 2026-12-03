@@ -40,7 +40,7 @@ it("orders the budget summary, keeps unknown prices out of the total, and expose
   expect(budget?.getAttribute("data-budget-over")).toBe("false");
   expect(budget?.querySelector("strong")?.textContent).toBe(formatBRL(15));
   expect(progress.getAttribute("aria-valuenow")).toBe("100");
-  expect(container.textContent).toContain("Ainda disponíveis");
+  expect(container.textContent).toContain("Disponível");
   expect(container.textContent).toContain("1 item comprado sem preço");
   fireEvent.click(screen.getByRole("button", { name: "Editar meta da compra" }));
   expect(onEdit).toHaveBeenCalledOnce();

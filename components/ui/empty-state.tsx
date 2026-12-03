@@ -5,7 +5,7 @@ import styles from "./feedback.module.css";
 type EmptyStateProps = {
   icon: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   variant?: "first-use" | "compact";
 };
@@ -23,7 +23,7 @@ export function EmptyState({
     <div data-empty-state data-variant={variant} className={`restok-theme ${styles.empty} ${variantClass}`}>
       <span aria-hidden="true">{icon}</span>
       <h2>{title}</h2>
-      <p>{description}</p>
+      {description ? <p>{description}</p> : null}
       {action}
     </div>
   );

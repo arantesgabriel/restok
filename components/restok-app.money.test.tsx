@@ -87,6 +87,7 @@ it("preserves an entered price when choosing already-have and reopening the edit
   expect(vi.mocked(persistList).mock.calls[0][0].items[0]).toMatchObject({unitPrice:4.5,status:"already_have"});
   const row=screen.getByRole("button",{name:"Editar Produto recorrente"}).closest("[data-shopping-row]");
   expect(row?.querySelector("[data-item-total]")?.textContent).toContain("13,50");
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Produto recorrente" })).toBeNull());
   fireEvent.click(screen.getByRole("button",{name:"Editar Produto recorrente"}));
   const reopened=await screen.findByRole("dialog",{name:"Produto recorrente"});
   expect((within(reopened).getByLabelText("Preço unitário") as HTMLInputElement).value).toBe("4,50");

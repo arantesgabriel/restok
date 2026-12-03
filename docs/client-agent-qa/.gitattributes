@@ -1,0 +1,2 @@
+# The installer checks SHA-256 against the exact staged file bytes.
+staged/** -text

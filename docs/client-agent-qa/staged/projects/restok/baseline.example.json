@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "project": "restok",
+  "environment": "preview",
+  "enabled": false,
+  "frontendOrigins": [],
+  "backendOrigin": "https://gweynnnjcqafkhpynmrx.supabase.co",
+  "fixtureHousehold": "",
+  "approvedBy": "",
+  "evidence": "",
+  "access": "vercel-share"
+}

@@ -1,0 +1,2 @@
+Abra /app na origem cadastrada e use snapshots para verificar o contexto autorizado. O launcher comprovou RST-AUTH e RST-CASA antes de iniciar o MCP. Se a interface divergir, registre bloqueio. Observe Compra, Casa e produtos e Histórico em RST-NAV, incluindo a amostra mobile descrita no guia. Não escolha outra casa, preencha formulários ou acione ações sobre os dados. Use somente os três IDs do guia e registre as limitações. A recomendação pode ser inconclusiva ou bloquear.
+
