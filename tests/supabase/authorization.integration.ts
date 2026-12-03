@@ -225,6 +225,36 @@ describe("tenant isolation through PostgREST", () => {
     expect(guest.error).not.toBeNull();
   });
 
+  it("shows a member's account name when the profile name is blank and prefers a saved profile name", async () => {
+    const account = await userC.auth.getUser();
+    const originalMetadataName = assertData(account.data.user, account.error, "read member account").user_metadata.full_name;
+    const profile = await userC.from("profiles").select("display_name").eq("id", fixture.userC).maybeSingle();
+    expect(profile.error).toBeNull();
+
+    const setProfile = async (displayName: string | null) => {
+      const { error } = await userC.from("profiles").upsert({ id: fixture.userC, display_name: displayName });
+      expect(error).toBeNull();
+    };
+    const readMemberName = async () => {
+      const { data, error } = await userA.rpc("get_household_member_names", { target_household: fixture.householdA });
+      return assertData(data, error, "read names").find((row: { user_id: string }) => row.user_id === fixture.userC);
+    };
+
+    try {
+      const { error } = await userC.auth.updateUser({ data: { full_name: "  Nome da conta  " } });
+      expect(error).toBeNull();
+      await setProfile("  ");
+      expect(await readMemberName()).toEqual({ user_id: fixture.userC, display_name: "Nome da conta" });
+
+      await setProfile("  Nome salvo no perfil  ");
+      expect(await readMemberName()).toEqual({ user_id: fixture.userC, display_name: "Nome salvo no perfil" });
+    } finally {
+      await setProfile(profile.data?.display_name ?? null);
+      const { error } = await userC.auth.updateUser({ data: { full_name: originalMetadataName ?? null } });
+      expect(error).toBeNull();
+    }
+  });
+
   it("rejects cross-household product and category references but accepts snapshots", async () => {
     const tenantMove = await userA
       .from("products")
