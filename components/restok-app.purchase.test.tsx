@@ -104,7 +104,7 @@ describe("purchase flow", () => {
     expect(window.location.hash).toBe("#home");
     window.history.replaceState(window.history.state, "", "/app#history");
     fireEvent(window, new PopStateEvent("popstate"));
-    expect(screen.getByRole("heading", { name: "Compras anteriores" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Histórico de compras" })).toBeTruthy();
     window.history.replaceState(window.history.state, "", "/app#shop");
     fireEvent(window, new PopStateEvent("popstate"));
     expect(screen.getByRole("button", { name: "Editar Leite pendente" })).toBeTruthy();

@@ -4,8 +4,23 @@ import { evidenceState } from "./fixtures";
 
 const scenario = new URLSearchParams(window.location.search).get("scenario") ?? "long";
 const catalog = scenario.startsWith("catalogo");
-const refined = scenario === "compra-refinada" || scenario === "compra-refinada-vazia" || catalog;
+const history = scenario.startsWith("historico");
+const refined = scenario === "compra-refinada" || scenario === "compra-refinada-vazia" || catalog || history;
 const state = evidenceState(scenario === "compra-refinada" ? "demo-v6" : scenario === "compra-refinada-vazia" ? "empty" : scenario);
+if (history) {
+  const source = evidenceState("demo-v6").lists[0];
+  const template = { ...source, id: "history-august", name: "Compras de Agosto", status: "completed" as const, startedAt: "2026-08-04T12:00:00Z", finishedAt: "2026-08-04T15:00:00Z" };
+  const items: ShoppingList["items"] = [
+    { id: "cebola", name: "Cebola", category: "Alimentos", quantity: 5, unitPrice: 3.96, status: "purchased", sortOrder: 0 },
+    { id: "arroz", name: "Arroz", category: "Alimentos", quantity: 1, status: "already_have", sortOrder: 1 },
+    { id: "azeite", name: "Azeite", category: "Alimentos", quantity: 1, status: "pending", sortOrder: 2 },
+    { id: "banana", name: "Banana prata", category: "Alimentos", quantity: 1, status: "purchased", sortOrder: 3 },
+    { id: "agua", name: "Água", category: "Bebidas", quantity: 1, unitPrice: 0, status: "purchased", sortOrder: 4 },
+  ];
+  state.lists = scenario === "historico-vazio" ? [] : scenario === "historico-itens"
+    ? [{ ...template, id: "history-mixed", name: "Compra da semana", items }]
+    : [{ ...template, items: source.items.map(item => ({ ...item, status: "purchased" })) }];
+}
 if (catalog) {
   state.products = scenario === "catalogo-vazio" ? [] : [
     { id: "agua", name: "Água com Gás (fardo)", category: "Bebidas", defaultQuantity: 24, active: true },

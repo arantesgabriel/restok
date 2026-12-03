@@ -52,7 +52,7 @@ describe("purchase history", () => {
     vi.resetModules();
   });
 
-  it("shows true item statuses, registered totals, missing prices, and prior unit-price comparison", async () => {
+  it("shows true item statuses, registered totals, and missing prices", async () => {
     const { default: RestokApp } = await import("@/components/restok-app");
     render(<RestokApp />);
     await screen.findByRole("button", { name: "Perfil de Ana" });
@@ -60,19 +60,15 @@ describe("purchase history", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Histórico" })[0]);
     const recent = screen.getByRole("button", { name: /Compra recente/ });
     expect(within(recent).getByText("2 comprados")).toBeTruthy();
-    expect(within(recent).getByText("1 já tínhamos")).toBeTruthy();
-    expect(within(recent).getByText("1 pendente")).toBeTruthy();
-    expect(within(recent).getByText("1 comprado sem preço")).toBeTruthy();
-    expect(within(recent).getByText("Total registrado")).toBeTruthy();
+    expect(within(recent).getByText("R$ 9,00")).toBeTruthy();
 
     fireEvent.click(recent);
     expect(screen.getByRole("heading", { name: "Compra recente" })).toBeTruthy();
     expect(screen.getAllByText("R$ 9,00").length).toBe(2);
-    expect(screen.getByText("1 item comprado sem preço")).toBeTruthy();
-    expect(screen.getAllByText("Comprado").length).toBe(2);
-    expect(screen.getByText("Já temos")).toBeTruthy();
+    expect(screen.getByText("Sem preço informado")).toBeTruthy();
+    expect(screen.queryByText("Comprado")).toBeNull();
+    expect(screen.getAllByText("Já tínhamos")).toHaveLength(2);
     expect(screen.getByText("Pendente")).toBeTruthy();
-    expect(screen.getByText("R$ 0,54 a mais por unidade que a compra anterior (R$ 3,96/un.)")).toBeTruthy();
   });
 
   it("restores the detail hash, focuses its heading and returns to the selected purchase through browser navigation", async () => {
@@ -81,7 +77,7 @@ describe("purchase history", () => {
     render(<RestokApp/>);
     const heading = await screen.findByRole("heading", {name:"Compra recente"});
     expect(document.activeElement).toBe(heading);
-    fireEvent.click(screen.getByRole("button", {name:"Voltar ao histórico"}));
+    fireEvent.click(screen.getByRole("button", {name:"Histórico de compras"}));
     expect(window.location.hash).toBe("#history");
     expect(document.activeElement).toBe(screen.getByRole("button", {name:/Compra recente/}));
     window.history.replaceState(null, "", "/app#history/history-previous");
@@ -92,13 +88,34 @@ describe("purchase history", () => {
     await waitFor(()=>expect(document.activeElement).toBe(screen.getByRole("button", {name:/Compra anterior/})));
   });
 
+  it("applies a custom period to the total and records and preserves it on return", async () => {
+    const { default: RestokApp } = await import("@/components/restok-app");
+    render(<RestokApp />);
+    await screen.findByRole("button", { name: "Perfil de Ana" });
+    fireEvent.click(screen.getAllByRole("button", { name: "Histórico" })[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Período: Todos os períodos" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Selecionar mês e ano" }));
+    const dialog = screen.getByRole("dialog", { name: "Selecionar mês e ano" });
+    fireEvent.change(within(dialog).getByLabelText("Mês"), { target: { value: "7" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Período: agosto de 2026" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Compra recente/ })).toBeNull();
+    expect(screen.getAllByText("R$ 3,96")).toHaveLength(2);
+    const previous = screen.getByRole("button", { name: /Compra anterior/ });
+    fireEvent.click(previous);
+    fireEvent.click(screen.getByRole("button", { name: "Histórico de compras" }));
+    expect(screen.getByRole("button", { name: "Período: agosto de 2026" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Compra anterior/ }));
+  });
+
   it("does not expose an active purchase as historical detail through a forged hash", async () => {
     window.history.replaceState(null, "", `/app#history/${seedState.lists[0].id}`);
     const { default: RestokApp } = await import("@/components/restok-app");
     render(<RestokApp/>);
     await screen.findByRole("button", {name:/Compra recente/});
     expect(screen.queryByRole("heading", {name:seedState.lists[0].name})).toBeNull();
-    expect(screen.getByRole("heading", {name:"Compras anteriores"})).toBeTruthy();
+    expect(screen.getByRole("heading", {name:"Histórico de compras"})).toBeTruthy();
   });
 
   it("keeps completed snapshots after editing and deactivating the recurring product", async () => {
@@ -117,8 +134,8 @@ describe("purchase history", () => {
     fireEvent.click(screen.getAllByRole("button", {name:"Histórico"})[0]);
     fireEvent.click(screen.getByRole("button", {name:/Compra recente/}));
     expect(screen.getByRole("heading", {name:"Cebola"})).toBeTruthy();
-    expect(within(screen.getByRole("heading", {name:"Cebola"}).closest("li")!).getByText("Quantidade: 2")).toBeTruthy();
-    expect(screen.getByText("R$ 4,50 / un.")).toBeTruthy();
+    expect(within(screen.getByRole("heading", {name:"Cebola"}).closest("[role=row]")!).getByText(/^2$/)).toBeTruthy();
+    expect(screen.getByText("R$ 4,50")).toBeTruthy();
     expect(screen.queryByText("Catálogo atualizado")).toBeNull();
   });
 });

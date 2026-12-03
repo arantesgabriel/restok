@@ -5,13 +5,33 @@ import type { ShoppingItem, ShoppingList } from "@/lib/types";
 import { HistoryView } from "./history-view";
 import { HistoryDetail } from "./history-detail";
 import { HistoryPriceComparison } from "./history-price-comparison";
-import { completedHistory, historyMonths, historySummary, previousHistoryPrice } from "./history-model";
+import { completedHistory, filterHistory, historyMonths, historySummary, previousHistoryPrice } from "./history-model";
 
 const item: ShoppingItem = {id:"item",productId:"rice",name:"Nome registrado na compra",category:"Alimentos",quantity:3,unitPrice:5,status:"purchased",sortOrder:0};
 const purchase = (id:string,date:string,items:ShoppingItem[]=[item]): ShoppingList => ({id,name:id,status:"completed",budget:0,startedAt:date,finishedAt:date,items});
 afterEach(cleanup);
 
 describe("historical chronology and prices",()=>{
+  it("uses local calendar boundaries, the completion date, and a clamped month offset", () => {
+    const at = (id: string, year: number, month: number, day: number, hour = 0) =>
+      purchase(id, new Date(year, month, day, hour).toISOString());
+    const today = new Date(2026, 4, 31, 12);
+    const records = [
+      at("tomorrow", 2026, 5, 1), at("today", 2026, 4, 31, 23),
+      at("day-30", 2026, 4, 2), at("day-31", 2026, 4, 1, 23),
+      { ...at("month-end", 2026, 1, 28), startedAt: new Date(2026, 1, 27, 23).toISOString() },
+      at("before-month", 2026, 1, 27, 23), at("year-start", 2026, 0, 1),
+      { ...at("prior-year", 2025, 11, 31, 23), finishedAt: undefined },
+    ];
+    const ids = (period: Parameters<typeof filterHistory>[1]) =>
+      filterHistory(records, period, today).map(list => list.id);
+    expect(ids({ kind: "all" })).toHaveLength(8);
+    expect(ids({ kind: "days" })).toEqual(["today", "day-30"]);
+    expect(ids({ kind: "months" })).toEqual(["today", "day-30", "day-31", "month-end"]);
+    expect(ids({ kind: "year" })).toHaveLength(7);
+    expect(ids({ kind: "custom", year: 2025, month: 11 })).toEqual(["prior-year"]);
+  });
+
   it("sorts only completed purchases, groups months without losing rows, and leaves snapshots unchanged",()=>{
     const lists=[purchase("old","2026-08-01T12:00:00Z"),{...purchase("active","2026-12-01T12:00:00Z"),status:"active" as const},purchase("new","2026-10-01T12:00:00Z"),purchase("middle","2026-08-10T12:00:00Z")];
     const before=structuredClone(lists);
@@ -53,9 +73,9 @@ describe("historical chronology and prices",()=>{
 
 describe("history surfaces",()=>{
   it("distinguishes no completed history from a completed purchase with zero items",()=>{
-    const {rerender}=render(<HistoryView lists={[]} onOpen={vi.fn()}/>);
-    expect(screen.getByRole("heading",{name:"O histórico começa na próxima compra"})).toBeTruthy();
-    rerender(<HistoryDetail list={purchase("empty","2026-10-01T12:00:00Z",[])} lists={[]} onBack={vi.fn()}/>);
+    const {rerender}=render(<HistoryView lists={[]} onOpen={vi.fn()} period={{kind:"all"}} onPeriodChange={vi.fn()}/>);
+    expect(screen.getByRole("heading",{name:"Nenhuma compra concluída"})).toBeTruthy();
+    rerender(<HistoryDetail list={purchase("empty","2026-10-01T12:00:00Z",[])} onBack={vi.fn()}/>);
     expect(screen.getByText("Esta compra foi concluída sem itens.")).toBeTruthy();
     expect(screen.getByText("R$ 0,00")).toBeTruthy();
   });
@@ -63,7 +83,7 @@ describe("history surfaces",()=>{
   it("keeps 100 purchases reachable in chronological order and focuses the selected record on return",()=>{
     const lists=Array.from({length:100},(_,index)=>purchase(`Compra ${index}`,new Date(Date.UTC(2026,0,index+1,12)).toISOString()));
     const onOpen=vi.fn();
-    render(<HistoryView lists={lists} onOpen={onOpen} returnToId="Compra 42"/>);
+    render(<HistoryView lists={lists} onOpen={onOpen} period={{kind:"all"}} onPeriodChange={vi.fn()} returnToId="Compra 42"/>);
     const records=screen.getAllByRole("listitem").map(item=>within(item).getByRole("button"));
     expect(records).toHaveLength(100);
     expect(records[0].textContent).toContain("Compra 99");
@@ -74,13 +94,11 @@ describe("history surfaces",()=>{
 
   it("renders original snapshot names, categories, quantities and known/unknown prices",()=>{
     const list=purchase("Snapshots","2026-10-01T12:00:00Z",[item,{...item,id:"unknown",name:"Comprado sem valor",unitPrice:undefined},{...item,id:"zero",name:"Comprado com zero",unitPrice:0}]);
-    render(<HistoryDetail list={list} lists={[]} onBack={vi.fn()}/>);
+    render(<HistoryDetail list={list} onBack={vi.fn()}/>);
     expect(screen.getByRole("heading",{name:item.name})).toBeTruthy();
-    const rows=screen.getAllByRole("listitem");
-    expect(within(rows[0]).getByText("Quantidade: 3")).toBeTruthy();
+    const rows=screen.getAllByRole("row").filter(row => within(row).queryAllByRole("cell").length);
+    expect(within(rows[0]).getByText(/^3$/)).toBeTruthy();
     expect(within(rows[1]).getByText("Sem preço informado")).toBeTruthy();
-    expect(within(rows[2]).getByText("R$ 0,00")).toBeTruthy();
-    expect(within(rows[2]).getByText("R$ 0,00 / un.")).toBeTruthy();
-    expect(screen.getByText("1 item comprado sem preço")).toBeTruthy();
+    expect(within(rows[2]).getAllByText("R$ 0,00")).toHaveLength(2);
   });
 });
