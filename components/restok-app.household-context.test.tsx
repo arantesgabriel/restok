@@ -131,6 +131,26 @@ describe("household boot and activation", () => {
     expect(screen.getByRole("button", { name: "Editar Somente casa a" })).toBeTruthy();
   });
 
+  it("shows the named loading overlay until the target household snapshot arrives", async () => {
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList);
+    await open(); await home();
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    remote.snapshot.mockImplementation(async (target: RemoteContext) => {
+      if (target.householdId === "b") await gate;
+      return { ...target, state: state(target.householdId) };
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Casas e pessoas: Casa A" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Trocar casa" })).getByRole("button", { name: /^Casa B/ }));
+    const overlay = await screen.findByRole("dialog", { name: "Carregando Casa B…" });
+    expect(document.activeElement).toBe(within(overlay).getByRole("heading"));
+    expect(localStorage.getItem(preference())).toBe("a");
+    release();
+    await screen.findByRole("button", { name: "Editar Somente casa b" });
+    expect(screen.queryByRole("dialog", { name: "Carregando Casa B…" })).toBeNull();
+    expect(localStorage.getItem(preference())).toBe("b");
+  });
+
   it("rejects a snapshot belonging to a different account or household", async () => {
     localStorage.setItem(preference(), "b");
     remote.snapshot.mockResolvedValue({ userId: "someone-else", householdId: "a", state: state("private") });
