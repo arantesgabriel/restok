@@ -79,3 +79,4 @@
 @media (max-width:359px) {
   .chips > button[class] { padding-inline:10px; }
 }
+.more { display:flex; justify-content:flex-end; margin-top:var(--space-2); }

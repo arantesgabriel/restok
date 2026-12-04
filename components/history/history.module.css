@@ -108,3 +108,6 @@
   .mobileUnit { display:none; }
 }
 .comparison { color:var(--color-info); font-size:var(--text-sm); }
+.more { display:flex; justify-content:flex-end; }
+.centeredEmpty { display:grid; place-items:center; min-block-size:clamp(14rem,45dvh,28rem); }
+.centeredEmpty [data-empty-state] > span { color:var(--color-action); }

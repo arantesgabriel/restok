@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LIST_BATCH_SIZE, ShowMore } from "@/components/ui/show-more";
 import type { CategoryName, Product } from "@/lib/types";
 import type { NameSortDirection } from "@/lib/utils";
 import { ProductRow } from "./product-row";
@@ -28,6 +29,13 @@ export function ProductsHome({ products, categorySort, onToggleCategorySort, onA
   const search = useRef<HTMLInputElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const [change, setChange] = useState<{ product: Product; selected: boolean; undone: boolean } | null>(null);
+  const filter = JSON.stringify([view.query, view.category, view.viewMode]);
+  const [limits, setLimits] = useState({ filter, selected: LIST_BATCH_SIZE, outside: LIST_BATCH_SIZE });
+  const selectedLimit = limits.filter === filter ? limits.selected : LIST_BATCH_SIZE;
+  const outsideLimit = limits.filter === filter ? limits.outside : LIST_BATCH_SIZE;
+  const selected = view.viewMode === "category" ? view.grouped.flatMap(section => section.products)
+    : view.viewMode === "list" ? view.active : view.sorted;
+  const selectedIds = new Set(selected.slice(0, selectedLimit).map(product => product.id));
   const empty = products.length === 0;
   const noResults = !empty && view.resultCount === 0;
   const categories = [...new Set(products.map(product => product.category))];
@@ -38,7 +46,21 @@ export function ProductsHome({ products, categorySort, onToggleCategorySort, onA
     window.requestAnimationFrame(() => {
       if (document.activeElement !== document.body) return;
       const switches = page.current?.querySelectorAll<HTMLButtonElement>("[data-product-toggle-id]");
-      Array.from(switches ?? []).find(control => control.dataset.productToggleId === product.id)?.focus();
+      const moved = Array.from(switches ?? []).find(control => control.dataset.productToggleId === product.id);
+      (moved ?? page.current?.querySelector<HTMLElement>(selected ? "#selected-products" : "#outside-products"))?.focus();
+    });
+  }
+
+  function showMore(section: "selected" | "outside") {
+    const firstAdded = section === "selected" ? selected[selectedLimit] : view.inactive[outsideLimit];
+    setLimits({
+      filter,
+      selected: selectedLimit + (section === "selected" ? LIST_BATCH_SIZE : 0),
+      outside: outsideLimit + (section === "outside" ? LIST_BATCH_SIZE : 0),
+    });
+    window.requestAnimationFrame(() => {
+      const switches = page.current?.querySelectorAll<HTMLButtonElement>("[data-product-toggle-id]");
+      Array.from(switches ?? []).find(control => control.dataset.productToggleId === firstAdded?.id)?.focus();
     });
   }
 
@@ -86,13 +108,13 @@ export function ProductsHome({ products, categorySort, onToggleCategorySort, onA
         <div className={styles.sections}>
           <section aria-labelledby="selected-products">
             <div className={styles.sectionHeading}>
-              <h2 id="selected-products">Selecionados para a próxima compra</h2>
+              <h2 id="selected-products" tabIndex={-1}>Selecionados para a próxima compra</h2>
               <ProductCount count={view.active.length} />
             </div>
             <p className={styles.description}>Incluídos automaticamente na próxima compra.</p>
             {view.active.length > 0 && (view.viewMode === "category" ? (
               <div className={styles.groups}>
-                {view.grouped.map(section => (
+                {view.grouped.filter(section => section.products.some(product => selectedIds.has(product.id))).map(section => (
                   <section key={section.category} className={styles.category}>
                     <header className={styles.categoryHeading}>
                       <h3>{section.category}</h3>
@@ -100,20 +122,26 @@ export function ProductsHome({ products, categorySort, onToggleCategorySort, onA
                         {section.direction === "desc" ? <ArrowDownZA size={16} /> : <ArrowDownAZ size={16} />}
                       </IconButton>
                     </header>
-                    <div className={styles.rows}>{section.products.map(renderRow)}</div>
+                    <div className={styles.rows}>{section.products.filter(product => selectedIds.has(product.id)).map(renderRow)}</div>
                   </section>
                 ))}
               </div>
             ) : (
-              <div className={styles.rows}>{(view.viewMode === "list" ? view.active : view.sorted).map(renderRow)}</div>
+              <div className={styles.rows}>{selected.slice(0, selectedLimit).map(renderRow)}</div>
             ))}
+            {selected.length > selectedLimit && <div className={styles.more}>
+              <ShowMore remaining={selected.length - selectedLimit} label="produtos selecionados" onClick={() => showMore("selected")} />
+            </div>}
           </section>
           <section className={styles.outside} aria-labelledby="outside-products">
             <div className={styles.sectionHeading}>
-              <h2 id="outside-products">Fora da próxima compra</h2>
+              <h2 id="outside-products" tabIndex={-1}>Fora da próxima compra</h2>
               <ProductCount count={view.inactive.length} />
             </div>
-            {view.inactive.length > 0 && <div className={styles.rows}>{view.inactive.map(renderRow)}</div>}
+            {view.inactive.length > 0 && <div className={styles.rows}>{view.inactive.slice(0, outsideLimit).map(renderRow)}</div>}
+            {view.inactive.length > outsideLimit && <div className={styles.more}>
+              <ShowMore remaining={view.inactive.length - outsideLimit} label="produtos fora da próxima compra" onClick={() => showMore("outside")} />
+            </div>}
           </section>
           {change && (
             <div className={styles.selectionFeedback}>

@@ -23,6 +23,13 @@ describe("house category order", () => {
   });
 
   it("lets each category keep its own alphabetical direction", async () => {
+    function expandCatalog() {
+      let more = screen.queryByRole("button", { name: /^Mostrar mais \d+ produtos selecionados$/ });
+      while (more) {
+        fireEvent.click(more);
+        more = screen.queryByRole("button", { name: /^Mostrar mais \d+ produtos selecionados$/ });
+      }
+    }
     setAccountFixture();
     const { default: RestokApp } = await import("@/components/restok-app");
     const view = render(<RestokApp />);
@@ -44,6 +51,7 @@ describe("house category order", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Casa" })[0]);
     fireEvent.click(screen.getByRole("button",{name:"Organizar produtos"})); fireEvent.click(screen.getByRole("menuitem",{name:"Agrupar por categoria"}));
+    expandCatalog();
     expect(namesIn("Alimentos").indexOf("Óleo")).toBeLessThan(namesIn("Alimentos").indexOf("Água com gás 1.5L"));
     expect(namesIn("Higiene").indexOf("Bucha de Pia")).toBeLessThan(namesIn("Higiene").indexOf("Shampoo"));
     fireEvent.click(screen.getAllByRole("button", { name: "Compra" })[0]);
@@ -67,6 +75,7 @@ describe("house category order", () => {
     await screen.findByRole("button", { name: "Perfil de Ana" });
     fireEvent.click(screen.getAllByRole("button", { name: "Casa" })[0]);
     fireEvent.click(screen.getByRole("button",{name:"Organizar produtos"})); fireEvent.click(screen.getByRole("menuitem",{name:"Agrupar por categoria"}));
+    expandCatalog();
     await waitFor(() => expect(screen.getByRole("button", { name: "Alimentos em ordem Z–A. Alternar ordem alfabética" })).toBeTruthy());
     expect(namesIn("Alimentos").indexOf("Óleo")).toBeLessThan(namesIn("Alimentos").indexOf("Água com gás 1.5L"));
     expect(namesIn("Higiene").indexOf("Bucha de Pia")).toBeLessThan(namesIn("Higiene").indexOf("Shampoo"));

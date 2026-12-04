@@ -25,6 +25,7 @@ describe("recurring products", () => {
     await screen.findByRole("button", { name: "Perfil de Ana" });
 
     fireEvent.click(screen.getAllByRole("button", { name: "Casa" })[0]);
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar produtos da casa" }), { target: { value: "Café" } });
     const selected = screen.getByRole("region", { name: "Selecionados para a próxima compra" });
     const outside = screen.getByRole("region", { name: "Fora da próxima compra" });
     const name = "Café na próxima compra";

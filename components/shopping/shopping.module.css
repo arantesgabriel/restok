@@ -83,11 +83,10 @@
 /* R4: first-use has one add action; existing menus retain all capabilities. */
 .view[data-empty-purchase=true] .desktopAdd,.view[data-empty-purchase=true] .desktopFinish { display:none; }
 .view[data-empty-purchase=true] [data-purchase-results] { border-top:1px solid var(--color-line); }
-.view[data-empty-purchase=true] [data-empty-state] { padding:var(--space-6) 0; }
+.view[data-empty-purchase=true] [data-empty-state] { place-content:center; min-block-size:clamp(14rem,45dvh,28rem); padding:var(--space-6) 0; }
+.view[data-empty-purchase=true] [data-empty-state] > span { color:var(--color-action); }
 .view[data-empty-purchase=true] [data-purchase-results] h2 { font-size:var(--text-body); font-weight:600; }
 @media(min-width:1024px) {
-  .view[data-empty-purchase=true] [data-empty-state] { justify-items:start; text-align:start; }
-  .view[data-empty-purchase=true] [data-purchase-results] p { margin-inline:0; }
   .heading { flex-wrap:wrap; }
   .heading > div:first-child { flex-basis:16rem; }
 }

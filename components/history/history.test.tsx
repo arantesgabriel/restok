@@ -83,12 +83,20 @@ describe("history surfaces",()=>{
   it("keeps 100 purchases reachable in chronological order and focuses the selected record on return",()=>{
     const lists=Array.from({length:100},(_,index)=>purchase(`Compra ${index}`,new Date(Date.UTC(2026,0,index+1,12)).toISOString()));
     const onOpen=vi.fn();
-    render(<HistoryView lists={lists} onOpen={onOpen} period={{kind:"all"}} onPeriodChange={vi.fn()} returnToId="Compra 42"/>);
-    const records=screen.getAllByRole("listitem").map(item=>within(item).getByRole("button"));
-    expect(records).toHaveLength(100);
-    expect(records[0].textContent).toContain("Compra 99");
+    const { rerender } = render(<HistoryView lists={lists} onOpen={onOpen} period={{kind:"all"}} onPeriodChange={vi.fn()} />);
+    const records = () => screen.getAllByRole("listitem").map(item => within(item).getByRole("button"));
+    expect(records()).toHaveLength(10);
+    expect(records()[0].textContent).toContain("Compra 99");
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar mais 10 compras do histórico" }));
+    expect(records()).toHaveLength(20);
+    rerender(<HistoryView lists={lists} onOpen={onOpen} period={{kind:"all"}} onPeriodChange={vi.fn()} returnToId="Compra 42" />);
+    expect(records()).toHaveLength(60);
     expect(document.activeElement?.textContent).toContain("Compra 42");
-    fireEvent.click(records[99]);
+    for (let batch = 0; batch < 4; batch++) {
+      fireEvent.click(screen.getByRole("button", { name: "Mostrar mais 10 compras do histórico" }));
+    }
+    expect(records()).toHaveLength(100);
+    fireEvent.click(records()[99]);
     expect(onOpen).toHaveBeenCalledWith(lists[0]);
   });
 

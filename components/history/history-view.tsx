@@ -4,6 +4,8 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import { CalendarDays, CheckCircle2, ChevronDown, ChevronRight, ShoppingBasket } from "lucide-react";
 import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { LIST_BATCH_SIZE, ShowMore } from "@/components/ui/show-more";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { useDialogClose } from "@/components/ui/use-dialog-close";
@@ -33,6 +35,14 @@ export function HistoryView({ lists, onOpen, returnToId, period, onPeriodChange 
   const completed = completedHistory(lists);
   const now = new Date();
   const visible = filterHistory(completed, period, now);
+  const periodKey = JSON.stringify(period);
+  const [expanded, setExpanded] = useState({ periodKey, limit: LIST_BATCH_SIZE });
+  const returnIndex = visible.findIndex(list => list.id === returnToId);
+  const limit = Math.max(
+    expanded.periodKey === periodKey ? expanded.limit : LIST_BATCH_SIZE,
+    Math.ceil((returnIndex + 1) / LIST_BATCH_SIZE) * LIST_BATCH_SIZE,
+  );
+  const displayed = new Set(visible.slice(0, limit).map(list => list.id));
   const total = visible.reduce((sum, list) => sum + historySummary(list).total, 0);
   const currentLabel = period.kind === "custom"
     ? monthLabel(new Date(period.year, period.month, 1).toISOString())
@@ -41,6 +51,12 @@ export function HistoryView({ lists, onOpen, returnToId, period, onPeriodChange 
   useLayoutEffect(() => {
     (rows.current.get(returnToId ?? "") ?? heading.current)?.focus();
   }, [returnToId]);
+
+  function showMore() {
+    const firstAdded = visible[limit];
+    setExpanded({ periodKey, limit: limit + LIST_BATCH_SIZE });
+    window.requestAnimationFrame(() => rows.current.get(firstAdded.id)?.focus());
+  }
 
   return (
     <div className={styles.page}>
@@ -67,13 +83,13 @@ export function HistoryView({ lists, onOpen, returnToId, period, onPeriodChange 
         <div><dt>Total registrado</dt><dd>{formatBRL(total)}</dd></div>
         <div><dt>Compras<span className={styles.desktopLabel}> concluídas</span></dt><dd>{visible.length}</dd></div>
       </dl>
-      {visible.length ? historyMonths(visible).map(month => (
+      {visible.length ? historyMonths(visible).filter(month => month.lists.some(list => displayed.has(list.id))).map(month => (
         <section key={month.label} aria-label={month.label} className={styles.month}>
           <div className={styles.monthHeading}>
             <h2>{month.label}</h2>
             <span>{month.lists.length} {month.lists.length === 1 ? "compra" : "compras"}</span>
           </div>
-          <ol className={styles.records}>{month.lists.map(list => {
+          <ol className={styles.records}>{month.lists.filter(list => displayed.has(list.id)).map(list => {
             const { purchased, total } = historySummary(list);
             return (
               <li key={list.id}>
@@ -93,11 +109,15 @@ export function HistoryView({ lists, onOpen, returnToId, period, onPeriodChange 
           })}</ol>
         </section>
       )) : (
-        <section className={styles.empty}>
-          <h2>{completed.length ? "Nenhuma compra neste período" : "Nenhuma compra concluída"}</h2>
-          {!completed.length && <p>As compras finalizadas aparecem aqui.</p>}
-        </section>
+        <div className={styles.centeredEmpty}>
+          <EmptyState icon={<ShoppingBasket size={24} />}
+            title={completed.length ? "Nenhuma compra neste período" : "Nenhuma compra concluída"}
+            description={!completed.length ? "As compras finalizadas aparecem aqui." : undefined} />
+        </div>
       )}
+      {visible.length > limit && <div className={styles.more}>
+        <ShowMore remaining={visible.length - limit} label="compras do histórico" onClick={showMore} />
+      </div>}
       {customOpen && <CustomPeriod period={period} now={now} completed={completed}
         onDismiss={() => setCustomOpen(false)} onApply={onPeriodChange} />}
     </div>
