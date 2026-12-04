@@ -1,2 +1,25 @@
 .mark { display:block; width:124px; height:41px; object-fit:contain; }
 .compact { display:block; width:108px; height:36px; object-fit:contain; }
+.icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-brand);
+}
+.icon > span { display: flex; align-items: flex-end; gap: 1px; }
+.icon > span::before, .icon > span::after {
+  content: "";
+  display: block;
+  background: url("/brand/restok-logo.png") no-repeat;
+  background-size: 108.7px 36.3px;
+}
+.icon > span::before {
+  width: 11.3px;
+  height: 17.3px;
+  background-position: -3.7px -13.3px;
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 66% 33%, 66% 100%, 0 100%);
+}
+.icon > span::after { width: 7.3px; height: 7.3px; background-position: -98.3px -23.3px; }

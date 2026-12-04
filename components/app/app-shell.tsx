@@ -4,6 +4,7 @@ import { RestokTheme } from "@/components/ui/theme";
 import { CircleAlert, ChevronRight } from "lucide-react";
 import { HouseSwitcher } from "./house-switcher";
 import { Navigation, type AppScreen } from "./navigation";
+import { RestokIcon } from "@/components/ui/brand-mark";
 import { MobileNavigation } from "./mobile-navigation";
 import styles from "./app-shell.module.css";
 
@@ -88,7 +89,7 @@ export function AppShell({
       <div className={styles.frame} data-purchase-shell={purchase || undefined} data-catalog-shell={catalog || undefined} data-history-shell={history || undefined} data-people-shell={people || undefined}>
         <aside data-app-sidebar className={styles.sidebar}>
           <div className={styles.globalTop} data-has-house={Boolean(houseName && onHouseOpen) || undefined}>
-            <span className={styles.wordmark} aria-label="Restok">restok<span>.</span></span>
+            <RestokIcon />
             {(purchase || catalog || history || people) && purchaseHouseSwitcher ? purchaseHouseSwitcher : houseName && onHouseOpen ? <HouseSwitcher name={houseName} onOpen={onHouseOpen} /> : null}
           </div>
           <div className={styles.sidebarNavigation}>

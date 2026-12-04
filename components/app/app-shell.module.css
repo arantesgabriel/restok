@@ -100,12 +100,9 @@
 }
 .accountCaption { display:block; font-size:11px; color:var(--color-muted); font-weight:400; }
 .topbarProfile { padding:var(--space-1); min-width:var(--touch-target); min-height:var(--touch-target); display:grid; place-items:center; }
-.wordmark { font-size:25px; font-weight:800; letter-spacing:-.07em; line-height:1.1; color:var(--color-brand); }
-.wordmark > span { color:var(--color-action); }
 .globalTop > button { border:1px solid var(--color-line); background:var(--color-surface-soft); }
 .accountActions { display:flex; }
-@media(max-width:1023px) { .globalTop > button { max-width:12rem; } .profileTrigger.profileTrigger { width:36px; min-width:36px; } .wordmark { font-size:24px; } .globalFooter { margin-left:var(--space-1); } }
-@media(min-width:1024px) { .wordmark { display:block; margin:var(--space-2) var(--space-3) var(--space-2); } }
+@media(max-width:1023px) { .globalTop > button { max-width:12rem; } .profileTrigger.profileTrigger { width:36px; min-width:36px; } .globalFooter { margin-left:var(--space-1); } }
 [data-app-sidebar] .globalTop > button { border:1px solid var(--color-line); background:var(--color-surface-soft); }
 .shell { --shell-navigation-height:3.25rem; --shell-dock-height:3.5rem; }
 .dock { padding-block:6px; }
@@ -176,7 +173,6 @@
   .frame:where([data-purchase-shell]) { --shell-sidebar-width:216px; --shell-gutter:32px; }
   [data-purchase-shell] .sidebar { padding:24px 12px 16px; gap:14px; }
   [data-purchase-shell] .globalTop { display:flex; padding-inline:12px 4px; }
-  [data-purchase-shell] .wordmark { margin:0; }
   [data-purchase-shell] .notice > summary { gap:var(--space-2); padding-inline:12px 0; }
   [data-purchase-shell] .notice > summary > svg { width:14px; flex-shrink:0; }
   [data-purchase-shell] .topbar { display:none; }
@@ -211,7 +207,6 @@
   .frame:is([data-catalog-shell],[data-history-shell],[data-people-shell]) { --shell-sidebar-width:216px; --shell-gutter:32px; }
   :is([data-catalog-shell],[data-history-shell],[data-people-shell]) .sidebar { padding:24px 12px 16px; gap:14px; }
   :is([data-catalog-shell],[data-history-shell],[data-people-shell]) .globalTop { display:flex; padding-inline:12px 4px; }
-  :is([data-catalog-shell],[data-history-shell],[data-people-shell]) .wordmark { margin:0; }
   :is([data-catalog-shell],[data-history-shell],[data-people-shell]) .notice > summary { gap:var(--space-2); padding-inline:12px 0; }
   :is([data-catalog-shell],[data-history-shell],[data-people-shell]) .notice > summary > svg { width:14px; flex-shrink:0; }
   :is([data-catalog-shell],[data-history-shell],[data-people-shell]) .content { padding-block-start:43px; }
