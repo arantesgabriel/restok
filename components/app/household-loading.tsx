@@ -39,8 +39,12 @@ export function HouseholdLoading({ name, arrived, onFinish }: { name: string; ar
         {name ? `Carregando ${name}…` : "Carregando a casa…"}
       </h2>
       <div className={styles.loading} data-arrived={arrived || undefined} aria-hidden="true">
-        <div ref={slot} className={styles.logoSlot}><div ref={logo} className={styles.travel}><RestokIcon /></div></div>
-        <div className={styles.indicator}><span /><span /><span /></div>
+        <div ref={slot} className={styles.logoSlot}>
+          <div ref={logo} className={styles.travel}>
+            <RestokIcon />
+            {!arrived && <div className={styles.loadingBadge}><div className={styles.indicator}><span /><span /><span /></div></div>}
+          </div>
+        </div>
       </div>
     </AccessibleDialog>
   );
