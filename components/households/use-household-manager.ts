@@ -44,7 +44,7 @@ export function useHouseholdManager(props: ManagerProps) {
     catch { setError(failure); return false; }
     finally { lock.current = false; setBusy(false); }
   };
-  const select = (id: string) => run(async () => { const ok=await onSelect(id); if(ok) onClose(); return ok; },"Não foi possível carregar essa casa. A casa atual foi mantida. Tente novamente.");
+  const select = (id: string) => run(() => onSelect(id),"Não foi possível carregar essa casa. A casa atual foi mantida. Tente novamente.");
   const activateCreated = async (id: string) => {
     const ok = await onCreated(id);
     if (ok) { setPendingHouseholdId(null); onClose(); }
@@ -76,5 +76,5 @@ export function useHouseholdManager(props: ManagerProps) {
     catch { setError("Selecione e copie o link do convite."); }
   };
   const lastOwner = activeHousehold.role === "owner" && members.filter(member => member.role === "owner").length === 1;
-  return {members,invites,loading,loadError,error,busy,canInvite,createdLink,setCreatedLink,pendingHouseholdId,refresh,select,create,retryCreated,perform,makeInvite,copyInvite,lastOwner};
+  return {members,invites,loading,loadError,error,clearError:()=>setError(""),busy,canInvite,createdLink,setCreatedLink,pendingHouseholdId,refresh,select,create,retryCreated,perform,makeInvite,copyInvite,lastOwner};
 }

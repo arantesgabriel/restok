@@ -1,69 +1,204 @@
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
-import { House } from "lucide-react";
+
+import { useId, useRef, useState } from "react";
+import { House, Plus } from "lucide-react";
+import { PurchaseHouseSwitcher } from "@/components/app/purchase-house-switcher";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Sheet } from "@/components/ui/sheet";
 import { changeHouseholdMemberRole, leaveHousehold, removeHouseholdMember, revokeHouseholdInvite, transferHouseholdOwnership } from "@/lib/supabase/data";
-import { MemberRow, type MemberAction } from "./member-row";
-import { formatDate, inviteStatus, memberLabel, roleLabel } from "./household-model";
+import { MemberIdentity, MemberRow, type MemberAction } from "./member-row";
+import { formatDate, inviteStatus, roleLabel } from "./household-model";
 import { useHouseholdManager, type ManagerProps } from "./use-household-manager";
 import styles from "./households.module.css";
 
-type Confirmation = MemberAction | {kind:"leave"} | {kind:"revoke"; id:string; createdAt:string};
+type Confirmation = MemberAction | { kind: "leave" | "blocked" } | { kind: "revoke"; id: string };
+type Dialog = Confirmation | { kind: "create" | "invite" };
 
-function ConfirmationView({action,houseName,busy,onConfirm,onCancel}:{action:Confirmation;houseName:string;busy:boolean;onConfirm:()=>void;onCancel:()=>void}) {
-  const cancel = useRef<HTMLButtonElement>(null);
-  useLayoutEffect(()=>{ cancel.current?.focus(); },[]);
-  const title = action.kind === "remove" ? "Remover pessoa" : action.kind === "transfer" ? "Transferir propriedade" : action.kind === "role" ? "Alterar papel" : action.kind === "revoke" ? "Revogar convite" : "Sair desta casa";
-  return <section className={styles.confirmation} aria-label="Confirmar alteração de acesso">
-    <h3>{title}</h3><p className={styles.meta}>Casa: <strong className={styles.fullName}>{houseName}</strong></p>
-    {"member" in action ? <div><p className={styles.name}>{memberLabel(action.member)}</p><p className={styles.meta}>{roleLabel(action.member.role)} · desde {formatDate(action.member.joinedAt)}</p></div> : null}
-    <p>{action.kind === "remove" ? "Essa pessoa perderá o acesso aos dados desta casa." : action.kind === "transfer" ? "Essa pessoa será proprietária da casa. Você passará a administrador." : action.kind === "role" ? `O novo papel será ${roleLabel(action.role)}.` : action.kind === "revoke" ? `O convite criado em ${formatDate(action.createdAt)} deixará de funcionar.` : "Você perderá o acesso aos dados desta casa."}</p>
-    <div className={styles.actions}><Button ref={cancel} variant="secondary" disabled={busy} onClick={onCancel}>Cancelar</Button><Button variant="danger" busy={busy} onClick={onConfirm}>Confirmar {title.toLocaleLowerCase("pt-BR")}</Button></div>
-  </section>;
-}
+const confirmationCopy = {
+  remove: ["Remover pessoa?", "Remover pessoa", "Essa pessoa perderá o acesso aos dados desta casa.", "Pessoa removida da casa."],
+  transfer: ["Transferir propriedade?", "Transferir propriedade", "Esta pessoa será proprietária da casa. Você passará a ser administrador.", "Propriedade transferida."],
+  role: ["Alterar papel", "Alterar papel", "", "Papel atualizado."],
+  revoke: ["Revogar convite?", "Revogar convite", "O convite deixará de funcionar e não poderá ser usado.", "Convite revogado."],
+  leave: ["Sair desta casa?", "Sair desta casa", "Você perderá o acesso aos dados desta casa.", "Você saiu da casa."],
+  blocked: ["Transfira a propriedade antes de sair", "Entendi", "Você é a única pessoa proprietária. Transfira a propriedade para outra pessoa para poder sair desta casa.", ""],
+} as const;
 
-export function HouseholdManager(props:ManagerProps & {inline?:boolean}) {
-  const view=useHouseholdManager(props);
-  const [switchOpen,setSwitchOpen]=useState(!props.inline);
-  const [createOpen,setCreateOpen]=useState(false);
-  const [newName,setNewName]=useState("");
-  const [confirmation,setConfirmation]=useState<Confirmation | null>(null);
-  const trigger=useRef<HTMLElement | null>(null);
-  const people=useRef<HTMLHeadingElement>(null);
-  const ask=(action:Confirmation,element:HTMLElement)=>{trigger.current=element;setConfirmation(action);};
-  const cancel=()=>{setConfirmation(null);queueMicrotask(()=>{(trigger.current?.isConnected ? trigger.current : people.current)?.focus();});};
-  const confirm=async()=>{
-    if(!confirmation) return;
-    const action=confirmation;
-    const id=props.activeHousehold.id;
-    const ok=await view.perform(()=>action.kind==="role" ? changeHouseholdMemberRole(id,action.member.userId,action.role) : action.kind==="transfer" ? transferHouseholdOwnership(id,action.member.userId) : action.kind==="remove" ? removeHouseholdMember(id,action.member.userId) : action.kind==="revoke" ? revokeHouseholdInvite(action.id) : leaveHousehold(id),action.kind==="role" ? "Papel atualizado." : action.kind==="transfer" ? "Propriedade transferida." : action.kind==="remove" ? "Pessoa removida da casa." : action.kind==="revoke" ? "Convite revogado." : "Você saiu da casa.");
-    if(ok){cancel();if(action.kind==="leave")props.onClose();}
-  };
-  const close=()=>{if(confirmation){if(!view.busy)cancel();}else props.onClose();};
-  const content = <>
-    {props.inline ? <header className={styles.pageHeading}><h1>Pessoas da casa</h1><p>Cada pessoa tem uma conta. As compras são compartilhadas.</p></header> : null}
-    <div className={styles.manager}>
-      {view.error ? <p className={styles.error} role="alert">{view.error}</p> : null}
-      {confirmation ? <ConfirmationView action={confirmation} houseName={props.activeHousehold.name} busy={view.busy} onCancel={cancel} onConfirm={()=>void confirm()}/> : null}
-      <div className={styles.manager} hidden={Boolean(confirmation)} inert={Boolean(confirmation)}>
-        <section className={styles.section} aria-label="Casa ativa">{props.inline ? <div className={styles.activeHouseCard}><House size={24}/><div><p className={styles.name}>{props.activeHousehold.name}</p><p className={styles.meta}>{view.loading ? "Carregando pessoas…" : view.loadError ? "Participantes indisponíveis" : `${view.members.length} participantes`} · {roleLabel(props.activeHousehold.role)}</p></div><Button variant="secondary" onClick={()=>setSwitchOpen(!switchOpen)} aria-expanded={switchOpen}>Trocar casa</Button></div> : null}<div hidden={!switchOpen}><div className={styles.sectionHeading}><h3>Casa ativa</h3>{props.enabled ? <Button variant="quiet" disabled={view.busy || Boolean(view.pendingHouseholdId)} onClick={()=>setCreateOpen(!createOpen)}>{createOpen ? "Cancelar" : "Nova casa"}</Button> : null}</div>
-          <p className={styles.name}>{props.activeHousehold.name}</p><Select label="Selecionar casa" value={props.activeHousehold.id} disabled={!props.enabled || view.busy} onChange={event=>void view.select(event.target.value)}>{props.households.map(house=><option key={house.id} value={house.id}>{house.name} · {roleLabel(house.role)}</option>)}</Select>
-          {createOpen && props.enabled ? <form className={styles.form} onSubmit={event=>{event.preventDefault();if(newName.trim())void view.create(newName);}}><Field label="Nome da nova casa" required maxLength={80} value={newName} disabled={view.busy || Boolean(view.pendingHouseholdId)} onChange={event=>setNewName(event.target.value)}/><Button type="submit" busy={view.busy} disabled={!newName.trim() || Boolean(view.pendingHouseholdId)}>Criar casa</Button></form> : null}
-          {view.pendingHouseholdId ? <Button busy={view.busy} onClick={()=>void view.retryCreated()}>Tentar carregar a casa</Button> : null}
-          {!props.enabled ? <p className={styles.meta}>Conecte sua conta para gerenciar casas, pessoas e convites.</p> : null}
-        </div></section>
-        <section className={styles.section} aria-label="Pessoas da casa"><div className={styles.sectionHeading}><h3 ref={people} tabIndex={-1}>Pessoas <span>{view.members.length}</span></h3>{view.canInvite && props.enabled ? <Button disabled={view.busy || view.loading || view.loadError} onClick={()=>void view.makeInvite()}>Criar convite</Button> : null}</div>
-          {view.createdLink ? <div className={styles.linkPanel}><Field label="Link do convite" readOnly value={view.createdLink} onFocus={event=>event.currentTarget.select()}/><div className={styles.actions}><Button variant="secondary" onClick={()=>void view.copyInvite()}>Copiar</Button><Button variant="quiet" onClick={()=>view.setCreatedLink("")}>Ocultar link</Button></div><p className={styles.meta}>O link fica visível apenas nesta tela.</p></div> : null}
-          {!props.enabled ? <p className={styles.meta}>Conecte sua conta para carregar pessoas e convites.</p> : view.loading ? <p role="status" className={styles.meta}>Carregando pessoas…</p> : view.loadError ? <div role="alert" className={styles.error}><p>Não foi possível carregar as pessoas e convites.</p><Button variant="secondary" onClick={()=>void view.refresh()}>Tentar novamente</Button></div> : view.members.length ? <ul className={styles.members}>{view.members.map(member=><MemberRow key={member.userId} member={member} role={props.activeHousehold.role} enabled={props.enabled} busy={view.busy} onAction={ask}/>)}</ul> : <p className={styles.meta}>Nenhuma pessoa encontrada nesta casa.</p>}
-          {props.enabled && view.members.some(member=>member.isSelf) ? <Button variant="quiet" className={styles.dangerText} disabled={view.busy || view.lastOwner} onClick={event=>ask({kind:"leave"},event.currentTarget)}>Sair desta casa</Button> : null}
-          {view.lastOwner ? <p className={styles.meta}>A última pessoa proprietária precisa transferir a propriedade antes de sair.</p> : null}
-        </section>
-        {view.canInvite && props.enabled ? <section className={styles.section} aria-label="Convites recentes"><h3>Convites recentes</h3>{view.loading ? <p className={styles.meta}>Carregando convites…</p> : view.loadError ? <p className={styles.meta}>Convites indisponíveis até recarregar as pessoas.</p> : view.invites.length ? <ul className={styles.invites}>{view.invites.map(invite=>{const status=inviteStatus(invite);return <li key={invite.id}><div><p className={styles.name}>{status}</p><p className={styles.meta}>Criado em {formatDate(invite.createdAt)} · vence em {formatDate(invite.expiresAt)}</p></div>{status==="Ativo" ? <Button variant="quiet" disabled={view.busy} onClick={event=>ask({kind:"revoke",id:invite.id,createdAt:invite.createdAt},event.currentTarget)}>Revogar</Button> : null}</li>;})}</ul> : <p className={styles.meta}>Nenhum convite encontrado.</p>}<p className={styles.meta}>Os convites duram 14 dias, só podem ser usados uma vez e seus tokens não aparecem nesta lista.</p></section> : null}
+export function HouseholdManager(props: ManagerProps & { inline?: boolean }) {
+  const view = useHouseholdManager(props);
+  const house = props.activeHousehold;
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [newName, setNewName] = useState("");
+  const [role, setRole] = useState<"member" | "admin">("admin");
+  const formId = useId();
+  const returnFocus = useRef<HTMLElement | null>(null);
+  const peopleHeading = useRef<HTMLHeadingElement>(null);
+
+  function open(action: Dialog, trigger?: HTMLElement | null) {
+    returnFocus.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    view.clearError();
+    if (action.kind === "role" && "member" in action) setRole(action.member.role === "admin" ? "member" : "admin");
+    setDialog(action);
+  }
+
+  function closeDialog() {
+    setDialog(null);
+    const trigger = returnFocus.current;
+    requestAnimationFrame(() => {
+      const destination = trigger?.isConnected ? trigger : peopleHeading.current;
+      destination?.focus();
+    });
+  }
+
+  function dismiss() {
+    if (view.busy) return;
+    if (dialog?.kind === "invite") view.setCreatedLink("");
+    view.clearError();
+    closeDialog();
+  }
+
+  async function confirm(action: Confirmation) {
+    if (action.kind === "blocked") { dismiss(); return; }
+    if (action.kind === "leave" && view.lastOwner) return;
+    const operation = () => {
+      switch (action.kind) {
+        case "role": return changeHouseholdMemberRole(house.id, action.member.userId, role);
+        case "transfer": return transferHouseholdOwnership(house.id, action.member.userId);
+        case "remove": return removeHouseholdMember(house.id, action.member.userId);
+        case "revoke": return revokeHouseholdInvite(action.id);
+        default: return leaveHousehold(house.id);
+      }
+    };
+    if (await view.perform(operation, confirmationCopy[action.kind][3])) {
+      if (action.kind === "leave") {
+        setDialog(null);
+        props.onClose();
+      } else closeDialog();
+    }
+  }
+
+  function renderDialog() {
+    if (!dialog) return null;
+    const error = view.error && <p role="alert" className={styles.error}>{view.error}</p>;
+    if (dialog.kind === "create") {
+      return <Sheet title="Nova casa" panelClassName={styles.dialogPanel} onClose={dismiss} fitKeyboard footer={<>
+        <Button variant="quiet" disabled={view.busy} onClick={dismiss}>Cancelar</Button>
+        <Button type="submit" form={formId} busy={view.busy} disabled={!newName.trim() && !view.pendingHouseholdId}>
+          {view.pendingHouseholdId ? "Tentar carregar a casa" : "Criar casa"}
+        </Button>
+      </>}>
+        <form id={formId} className={styles.form} onSubmit={event => {
+          event.preventDefault();
+          if (view.pendingHouseholdId) void view.retryCreated();
+          else if (newName.trim()) void view.create(newName);
+        }}>
+          <Field label="Nome da nova casa" required maxLength={80} disabled={view.busy || Boolean(view.pendingHouseholdId)}
+            value={newName} onChange={event => setNewName(event.target.value)} />
+          <p className={styles.meta}>Até 80 caracteres.</p>
+          {error}
+        </form>
+      </Sheet>;
+    }
+    if (dialog.kind === "invite") {
+      if (!view.createdLink && !view.error) return null;
+      const created = Boolean(view.createdLink);
+      return <Sheet title={created ? "Convite criado" : "Não foi possível criar o convite"} panelClassName={styles.dialogPanel}
+        onClose={dismiss} footer={created ? <>
+          <Button variant="quiet" disabled={view.busy} onClick={dismiss}>Ocultar link</Button>
+          <Button onClick={() => void view.copyInvite()}>Copiar link</Button>
+        </> : <Button onClick={dismiss}>Entendi</Button>}>
+        <div className={styles.form}>
+          {created && <>
+            <Field label="Link do convite" readOnly value={view.createdLink} onFocus={event => event.currentTarget.select()} />
+            <p className={styles.meta}>Válido por 14 dias e só pode ser usado uma vez.</p>
+            <p className={styles.meta}>O link fica visível apenas nesta tela.</p>
+          </>}
+          {error}
+        </div>
+      </Sheet>;
+    }
+    const action = dialog as Confirmation;
+    const [title, label, description] = confirmationCopy[action.kind];
+    const safe = action.kind === "role" || action.kind === "blocked";
+    return <Sheet title={title} panelClassName={styles.dialogPanel} onClose={dismiss} footer={<>
+      {action.kind !== "blocked" && <Button variant="quiet" disabled={view.busy} onClick={dismiss}>Cancelar</Button>}
+      <Button variant={safe ? "primary" : "danger"} className={safe ? undefined : styles.destructive}
+        busy={view.busy} onClick={() => void confirm(action)}>{label}</Button>
+    </>}>
+      <div className={styles.form}>
+        {"member" in action ? <MemberIdentity member={action.member} houseName={house.name} /> : <strong className={styles.name}>{house.name}</strong>}
+        {action.kind === "role" ? <>
+          <Select label="Novo papel" value={role} disabled={view.busy} onChange={event => setRole(event.target.value as typeof role)}>
+            <option value="member">Membro</option><option value="admin">Administrador</option>
+          </Select>
+          <p className={styles.meta}>O novo papel será {roleLabel(role)}.</p>
+        </> : <p className={styles.meta}>{description}</p>}
+        {action.kind === "transfer" && <p className={styles.error}>Revise a pessoa selecionada antes de confirmar.</p>}
+        {error}
       </div>
-    </div>
-  </>;
-  return props.inline ? content : <Sheet title="Casas e pessoas" description="Escolha sua casa e gerencie o acesso das pessoas." onClose={close} wide>{content}</Sheet>;
+    </Sheet>;
+  }
+
+  const content = <div className={styles.manager}>
+    {!dialog && view.error && <p className={styles.error} role="alert">{view.error}</p>}
+    <section className={styles.section} aria-labelledby={`${formId}-house`}>
+      <div className={styles.sectionHeading}>
+        <h2 id={`${formId}-house`}>Casa atual</h2>
+        {props.enabled && <Button variant="quiet" className={styles.quietAction} disabled={view.busy} onClick={() => open({ kind: "create" })}><Plus size={15} />Nova casa</Button>}
+      </div>
+      <div className={styles.activeHouseCard}>
+        <House size={18} aria-hidden="true" />
+        <div><p className={styles.name}>{house.name}</p><p className={styles.meta}>
+          {view.loading ? "Carregando pessoas…" : view.loadError ? "Participantes indisponíveis" : `${view.members.length} ${view.members.length === 1 ? "pessoa" : "pessoas"}`} · {roleLabel(house.role)}
+        </p></div>
+        {props.enabled && <PurchaseHouseSwitcher name={house.name} activeId={house.id} households={props.households}
+          onSelect={view.select} textTrigger selectionError={!dialog ? view.error : undefined} />}
+      </div>
+    </section>
+
+    <section className={styles.section} aria-labelledby={`${formId}-people`}>
+      <div className={styles.sectionHeading}>
+        <h2 id={`${formId}-people`} ref={peopleHeading} tabIndex={-1}>Pessoas{!view.loading && !view.loadError && ` · ${view.members.length}`}</h2>
+        {view.canInvite && props.enabled && <Button busy={view.busy && dialog?.kind === "invite"} disabled={view.busy || view.loading || view.loadError}
+          onClick={() => { open({ kind: "invite" }); void view.makeInvite(); }}>Criar convite</Button>}
+      </div>
+      {!props.enabled ? <p className={styles.stateCard}>Conecte sua conta para carregar pessoas e convites.</p>
+        : view.loading ? <p role="status" className={styles.stateCard}>Carregando pessoas…</p>
+        : view.loadError ? <div role="alert" className={styles.stateCard}>
+          <p>Não foi possível carregar as pessoas e convites.</p>
+          <Button variant="secondary" onClick={() => void view.refresh()}>Tentar novamente</Button>
+        </div> : view.members.length ? <ul className={styles.members}>{view.members.map(member => (
+          <MemberRow key={member.userId} member={member} houseName={house.name} role={house.role}
+            enabled={props.enabled} busy={view.busy} onAction={open} />
+        ))}</ul> : <p className={styles.stateCard}>Nenhuma pessoa encontrada nesta casa.</p>}
+    </section>
+
+    {view.canInvite && props.enabled && <section className={styles.section} aria-labelledby={`${formId}-invites`}>
+      <h2 id={`${formId}-invites`}>Convites recentes</h2>
+      {view.loading ? <p className={styles.stateCard}>Carregando convites…</p>
+        : view.loadError ? <p className={styles.stateCard}>Convites indisponíveis até recarregar as pessoas.</p>
+        : view.invites.length ? <ul className={styles.invites}>{view.invites.map(invite => {
+          const status = inviteStatus(invite);
+          return <li key={invite.id}>
+            <div><p className={styles.name}>{status}</p><p className={styles.meta}>Criado em {formatDate(invite.createdAt)} · vence em {formatDate(invite.expiresAt)}</p></div>
+            {status === "Ativo" && <Button variant="quiet" className={styles.quietAction} disabled={view.busy}
+              onClick={() => open({ kind: "revoke", id: invite.id })}>Revogar</Button>}
+          </li>;
+        })}</ul> : <p className={styles.stateCard}>Nenhum convite encontrado.</p>}
+    </section>}
+
+    {props.enabled && view.members.some(member => member.isSelf) && <section className={styles.participation}>
+      <h2>Participação na casa</h2>
+      {view.lastOwner
+        ? <Button variant="quiet" className={styles.blockedAction} disabled={view.busy} onClick={() => open({ kind: "blocked" })}>Transfira a propriedade antes de sair desta casa.</Button>
+        : <Button variant="secondary" className={styles.dangerText} disabled={view.busy} onClick={() => open({ kind: "leave" })}>Sair desta casa</Button>}
+    </section>}
+    {renderDialog()}
+  </div>;
+
+  return props.inline ? <>
+    <header className={styles.pageHeading}><h1>Pessoas da casa</h1><p>Gerencie a casa e quem tem acesso a ela.</p></header>
+    {content}
+  </> : <Sheet title="Casas e pessoas" onClose={props.onClose} panelClassName={`${styles.dialogPanel} ${styles.contextPanel}`}>{content}</Sheet>;
 }

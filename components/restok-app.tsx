@@ -5,7 +5,6 @@ import type { HistoryPeriod } from "@/components/history/history-model";
 import { HistoryDetail } from "@/components/history/history-detail";
 import { ProductsHome } from "@/components/products/products-home";
 import { ProductEditorSheet } from "@/components/products/product-editor-sheet";
-import { ReferenceContext } from "@/components/app/reference-context";
 import { AppShell } from "@/components/app/app-shell";
 import { PurchaseHouseSwitcher } from "@/components/app/purchase-house-switcher";
 import shellStyles from "@/components/app/app-shell.module.css";
@@ -665,7 +664,7 @@ export default function RestokApp() {
     accountInitials={profileInitials} onProfileOpen={()=>setProfileEditorOpen(true)}
     houseName={activeHousehold?.name ?? "Casa"} onHouseOpen={() => setHouseholdManagerOpen(true)}
     purchaseHouseSwitcher={<PurchaseHouseSwitcher name={activeHousehold?.name ?? "Casa"} activeId={activeHousehold?.id} households={households.length ? households : activeHousehold ? [activeHousehold] : []} onSelect={activateHousehold} onManage={() => setScreen("people")} />}
-    context={screen === "shop" ? activeList && activeList.items.length > 0 ? <PurchaseContext list={activeList} onFinish={()=>setFinishOpen(true)} onFilter={filter=>{shoppingView.setQuery("");shoppingView.setFilter(filter);purchaseResultsRef.current?.scrollIntoView?.({behavior:"auto",block:"start"});}}/> : undefined : screen === "people" ? <ReferenceContext screen={screen} lists={state.lists} house={activeHousehold} onHouseOpen={()=>setHouseholdManagerOpen(true)}/> : undefined}
+    context={screen === "shop" && activeList && activeList.items.length > 0 ? <PurchaseContext list={activeList} onFinish={()=>setFinishOpen(true)} onFilter={filter=>{shoppingView.setQuery("");shoppingView.setFilter(filter);purchaseResultsRef.current?.scrollIntoView?.({behavior:"auto",block:"start"});}}/> : undefined}
     contextLayout="desktop-only"
     noticeUrgent={Boolean(syncWarning || snapshotFailed || writeOperations.some(operation => operation.status === "failed"))}
     noticeTitle={syncWarning ? "Dados da casa sem atualização · ver aviso" : isSupabaseConfigured && (!isOnline || realtimeStatus !== "connected" || snapshotFailed || writeOperations.length > 0) ? !isOnline ? "Sem conexão · ver detalhes" : snapshotFailed || writeOperations.some(operation=>operation.status === "failed") ? "Alterações sem sincronizar · ver detalhes" : "Atualizações em andamento · ver detalhes" : undefined}

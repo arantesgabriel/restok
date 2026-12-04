@@ -53,6 +53,7 @@ export function AppShell({
   const mainRef = useRef<HTMLElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
   const hasFooter = !keyboardOpen || hasDock;
+  const people = screen === "people";
   const catalog = screen === "home";
   const history = screen === "history";
   const purchase = screen === "shop" && Boolean(purchaseHouseSwitcher);
@@ -84,11 +85,11 @@ export function AppShell({
       >
         Ir para o conteúdo
       </a>
-      <div className={styles.frame} data-purchase-shell={purchase || undefined} data-catalog-shell={catalog || undefined} data-history-shell={history || undefined}>
+      <div className={styles.frame} data-purchase-shell={purchase || undefined} data-catalog-shell={catalog || undefined} data-history-shell={history || undefined} data-people-shell={people || undefined}>
         <aside data-app-sidebar className={styles.sidebar}>
           <div className={styles.globalTop} data-has-house={Boolean(houseName && onHouseOpen) || undefined}>
             <span className={styles.wordmark} aria-label="Restok">restok<span>.</span></span>
-            {(purchase || catalog || history) && purchaseHouseSwitcher ? purchaseHouseSwitcher : houseName && onHouseOpen ? <HouseSwitcher name={houseName} onOpen={onHouseOpen} /> : null}
+            {(purchase || catalog || history || people) && purchaseHouseSwitcher ? purchaseHouseSwitcher : houseName && onHouseOpen ? <HouseSwitcher name={houseName} onOpen={onHouseOpen} /> : null}
           </div>
           <div className={styles.sidebarNavigation}>
             <p className={styles.navLabel}>Principal</p>
@@ -146,8 +147,8 @@ export function AppShell({
         </main>
         </div>
       </div>
-      {hasFooter ? <div ref={footerRef} data-mobile-footer data-purchase-footer={purchase || undefined} data-catalog-footer={catalog || undefined} data-history-footer={history || undefined} className={styles.mobileFooter}>
-        {!keyboardOpen ? <div className={styles.navigation}>{purchase || catalog || history ? <Navigation screen={screen} onChange={onChange} /> : <MobileNavigation screen={screen} onChange={onChange} />}</div> : null}
+      {hasFooter ? <div ref={footerRef} data-mobile-footer data-purchase-footer={purchase || undefined} data-catalog-footer={catalog || undefined} data-history-footer={history || undefined} data-people-footer={people || undefined} className={styles.mobileFooter}>
+        {!keyboardOpen ? <div className={styles.navigation}>{purchase || catalog || history || people ? <Navigation screen={screen} onChange={onChange} /> : <MobileNavigation screen={screen} onChange={onChange} />}</div> : null}
         {dock ? <div data-shopping-dock className={styles.dock}>{dock}</div> : null}
       </div> : null}
       {overlays}

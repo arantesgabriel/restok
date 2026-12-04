@@ -10,19 +10,21 @@ import { loadHouseholdMembers } from "@/lib/supabase/data";
 import type { HouseholdSummary } from "@/lib/types";
 import styles from "./purchase-house-switcher.module.css";
 
-export function PurchaseHouseSwitcher({ name, activeId, households, onSelect, onManage }: {
+export function PurchaseHouseSwitcher({ name, activeId, households, onSelect, onManage, textTrigger = false, selectionError }: {
   name: string;
   activeId?: string;
   households: HouseholdSummary[];
   onSelect: (id: string) => Promise<boolean>;
-  onManage: () => void;
+  onManage?: () => void;
+  textTrigger?: boolean;
+  selectionError?: string;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pendingId, setPendingId] = useState<string>();
   const [counts, setCounts] = useState<Record<string, number>>({});
   const pending = useRef(false);
   const requestClose = useDialogClose();
-  const close = () => requestClose(() => setMobileOpen(false));
+  const close = () => textTrigger ? setMobileOpen(false) : requestClose(() => setMobileOpen(false));
 
   const loadCounts = async () => {
     const entries = await Promise.allSettled(households.map(async (household) => {
@@ -60,20 +62,21 @@ export function PurchaseHouseSwitcher({ name, activeId, households, onSelect, on
   });
 
   return <>
-    <ActionMenu label={`Casas e pessoas: ${name}`} placement="side" triggerClassName={styles.trigger} menuClassName={styles.menu}
+    <ActionMenu label={textTrigger ? "Trocar casa" : `Casas e pessoas: ${name}`} placement={textTrigger ? "end" : "side"} triggerClassName={textTrigger ? styles.textTrigger : styles.trigger} menuClassName={styles.menu}
       onOpen={() => void loadCounts()} compactDialog={{ open: mobileOpen, onOpen: () => setMobileOpen(true) }}
       items={[
         ...options.map(({ household, selected, content }) => ({ id: household.id, label: household.name, description: content, selected, disabled: Boolean(pendingId), onSelect: () => void select(household.id) })),
-        { label: "Gerenciar casas", icon: <Settings size={16} />, separator: true, onSelect: onManage },
+        ...(onManage ? [{ label: "Gerenciar casas", icon: <Settings size={16} />, separator: true, onSelect: onManage }] : []),
       ]}
-    ><House size={16} className={styles.triggerIcon} /><span className={styles.triggerName}>{name}</span><ChevronDown size={13} aria-hidden="true" /></ActionMenu>
+    >{textTrigger ? "Trocar casa" : <><House size={16} className={styles.triggerIcon} /><span className={styles.triggerName}>{name}</span><ChevronDown size={13} aria-hidden="true" /></>}</ActionMenu>
     {mobileOpen ? <Sheet purchase title="Trocar casa" onClose={close}>
+      {selectionError && <p role="alert">{selectionError}</p>}
       <ul className={styles.houses} aria-label="Suas casas">
         {options.map(({ household, selected, content }) => <li key={household.id}>
           <Button variant="quiet" className={styles.house} aria-current={selected || undefined} disabled={Boolean(pendingId)} onClick={() => void select(household.id)}>{content}</Button>
         </li>)}
       </ul>
-      <Button variant="quiet" className={styles.manage} onClick={() => requestClose(() => { setMobileOpen(false); onManage(); })}><Settings size={16} />Gerenciar casas</Button>
+      {onManage && <Button variant="quiet" className={styles.manage} onClick={() => requestClose(() => { setMobileOpen(false); onManage(); })}><Settings size={16} />Gerenciar casas</Button>}
     </Sheet> : null}
   </>;
 }

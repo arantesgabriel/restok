@@ -2,6 +2,8 @@
 
 import { useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react";
 
+const scrollLocks = new WeakMap<HTMLElement, { count: number; previousOverflow: string }>();
+
 export function AccessibleDialog({
   titleId,
   onClose,
@@ -24,15 +26,21 @@ export function AccessibleDialog({
     const previouslyFocused = document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const body = document.body;
+    const lock = scrollLocks.get(body) ?? { count: 0, previousOverflow: body.style.overflow };
+    lock.count++;
+    scrollLocks.set(body, lock);
+    body.style.overflow = "hidden";
     dialog.showModal();
     const initialFocus = dialog.querySelector<HTMLElement>("[data-initial-focus]")
       ?? dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]");
     initialFocus?.focus({ preventScroll: true });
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      if (--lock.count === 0) {
+        body.style.overflow = lock.previousOverflow;
+        scrollLocks.delete(body);
+      }
       if (dialog.open) dialog.close();
       const returnTarget = previouslyFocused?.isConnected
         ? previouslyFocused

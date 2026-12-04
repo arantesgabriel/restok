@@ -1,21 +1,61 @@
-import type { HouseholdMember, HouseholdRole } from "@/lib/types";
+import { Ellipsis } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { ActionMenu } from "@/components/ui/action-menu";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/select";
-import { formatDate, memberContext, memberLabel, memberPermissions, roleLabel } from "./household-model";
+import { Sheet } from "@/components/ui/sheet";
+import type { HouseholdMember, HouseholdRole } from "@/lib/types";
+import { formatDate, memberLabel, memberPermissions, roleLabel } from "./household-model";
 import styles from "./households.module.css";
 
-export type MemberAction = { kind: "remove" | "transfer"; member: HouseholdMember } | { kind: "role"; member: HouseholdMember; role: HouseholdRole };
+export type MemberAction = { kind: "remove" | "transfer" | "role"; member: HouseholdMember };
 
-export function MemberRow({ member, role, busy, enabled, onAction }: { member: HouseholdMember; role: HouseholdRole; busy: boolean; enabled: boolean; onAction: (action: MemberAction, trigger: HTMLElement) => void }) {
+export function MemberIdentity({ member, houseName }: { member: HouseholdMember; houseName?: string }) {
+  const name = member.displayName?.trim();
+  const initials = name?.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toLocaleUpperCase("pt-BR") ?? "?";
+  return <div className={styles.person}>
+    <span className={styles.avatar} aria-hidden="true">{initials}</span>
+    <div className={styles.identity}>
+      <p className={styles.name}>{member.isSelf && name ? <>{name} <span>(<span>Você</span>)</span></> : memberLabel(member)}</p>
+      {houseName ? <p className={styles.meta}>{houseName} · {roleLabel(member.role)}</p> : <>
+        <p className={styles.joined}>Desde {formatDate(member.joinedAt)}</p>
+        <p className={styles.mobileRole}>{roleLabel(member.role)}</p>
+      </>}
+    </div>
+  </div>;
+}
+
+export function MemberRow({ member, houseName, role, busy, enabled, onAction }: {
+  member: HouseholdMember; houseName: string; role: HouseholdRole; busy: boolean; enabled: boolean;
+  onAction: (action: MemberAction, trigger: HTMLButtonElement | null) => void;
+}) {
+  const row = useRef<HTMLLIElement>(null);
+  const [open, setOpen] = useState(false);
   const permissions = memberPermissions(role, member);
-  const context = memberContext(member);
-  return <li className={styles.member}>
-    <div className={styles.identity}><p className={styles.name}>{member.isSelf && member.displayName?.trim() ? member.displayName.trim() : memberLabel(member)}</p><p className={styles.meta}>{member.isSelf && member.displayName?.trim() ? <><span>Você</span> · </> : null}{roleLabel(member.role)} · desde {formatDate(member.joinedAt)}</p></div>
-    {!member.isSelf && !member.displayName?.trim() ? <p className={styles.meta}>Peça à pessoa que complete o nome no perfil antes de alterar seu acesso.</p> : null}
-    {enabled && (permissions.changeRole || permissions.remove || permissions.transfer) ? <div className={styles.memberActions}>
-      {permissions.changeRole ? <div className={styles.roleControl}><Select label="Papel" aria-label={`Papel de ${context}`} disabled={busy} value={member.role} onChange={event => onAction({kind:"role",member,role:event.target.value as HouseholdRole},event.currentTarget)}><option value="member">Membro</option><option value="admin">Administrador</option></Select></div> : null}
-      {permissions.transfer ? <Button variant="secondary" disabled={busy} aria-label={`Transferir propriedade para ${context}`} onClick={event => onAction({kind:"transfer",member},event.currentTarget)}>Transferir</Button> : null}
-      {permissions.remove ? <Button variant="quiet" className={styles.dangerText} disabled={busy} aria-label={`Remover ${context} desta casa`} onClick={event => onAction({kind:"remove",member},event.currentTarget)}>Remover</Button> : null}
-    </div> : null}
+  const options: { kind: MemberAction["kind"]; label: string }[] = [];
+  if (permissions.changeRole) options.push({ kind: "role", label: "Alterar papel" });
+  if (permissions.transfer) options.push({ kind: "transfer", label: "Transferir propriedade" });
+  if (permissions.remove) options.push({ kind: "remove", label: "Remover pessoa" });
+  function select(kind: MemberAction["kind"]) {
+    setOpen(false);
+    onAction({ kind, member }, row.current?.querySelector<HTMLButtonElement>(":scope > button") ?? null);
+  }
+  function label(option: typeof options[number]): ReactNode {
+    return <span className={option.kind === "remove" ? styles.dangerText : undefined}>{option.label}</span>;
+  }
+  return <li ref={row} className={styles.member}>
+    <MemberIdentity member={member} />
+    <span className={styles.desktopRole}>{roleLabel(member.role)}</span>
+    {enabled && options.length > 0 && <ActionMenu label={`Ações de ${memberLabel(member)}`}
+      triggerClassName={styles.personTrigger} menuClassName={styles.personMenu}
+      compactDialog={{ open, onOpen: () => { if (!busy) setOpen(true); } }}
+      items={options.map(option => ({
+        label: option.label, description: label(option), disabled: busy, onSelect: () => select(option.kind),
+      }))}><Ellipsis size={19} aria-hidden="true" /></ActionMenu>}
+    {open && <Sheet title="Ações da pessoa" panelClassName={styles.dialogPanel} onClose={() => setOpen(false)}>
+      <MemberIdentity member={member} houseName={houseName} />
+      <div className={styles.personOptions}>{options.map(option => (
+        <Button key={option.kind} variant="quiet" disabled={busy} onClick={() => select(option.kind)}>{label(option)}</Button>
+      ))}</div>
+    </Sheet>}
   </li>;
 }

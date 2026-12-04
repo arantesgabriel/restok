@@ -61,9 +61,9 @@ describe("household member display and recovery", () => {
     ]);
     renderManager();
 
-    expect(await screen.findByText("Ana Souza")).toBeTruthy();
+    const member = (await screen.findByText("Ana Souza")).closest("li");
+    expect(member?.textContent).toMatch(/Desde.+Membro/);
     expect(screen.getByText("Você")).toBeTruthy();
-    expect(screen.getByText(/Membro · desde/)).toBeTruthy();
     expect(document.body.textContent).not.toContain(memberId);
     expect(document.body.textContent).not.toContain("fd65f4a8");
   });
@@ -77,8 +77,7 @@ describe("household member display and recovery", () => {
 
     expect(await screen.findAllByText("Nome não informado")).toHaveLength(2);
     expect(document.body.textContent).not.toContain("00000001");
-    expect(screen.queryByRole("button", { name: /^Remover / })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^Transferir propriedade/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Ações de / })).toBeNull();
   });
 
   it("shows a recoverable error and retries the member and invite loads", async () => {

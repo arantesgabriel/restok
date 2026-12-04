@@ -17,7 +17,14 @@ const invite:HouseholdInvite={id:"invite-1",createdBy:"self-id",createdAt:"2026-
 const props=():ManagerProps=>({households:[house,{...house,id:"house-b",name:"Outra casa"}],activeHousehold:house,enabled:true,onClose:vi.fn(),onSelect:vi.fn(async()=>true),onCreated:vi.fn(async()=>true),onMembershipChanged:vi.fn(async()=>{}),notify:vi.fn()});
 
 beforeEach(()=>{vi.resetAllMocks();data.members.mockResolvedValue([self,other]);data.invites.mockResolvedValue([]);for(const fn of [data.role,data.transfer,data.remove,data.leave,data.revoke])fn.mockResolvedValue(true);data.create.mockResolvedValue("created-house");data.makeInvite.mockResolvedValue("fixture-token");data.accept.mockResolvedValue("joined-house");Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:vi.fn(async()=>{})}});});
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+async function memberAction(name: string) {
+  vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
+  const trigger = await screen.findByRole("button", { name: /^Ações de Participante/ });
+  fireEvent.click(trigger);
+  fireEvent.click(within(screen.getByRole("dialog", { name: "Ações da pessoa" })).getByRole("button", { name }));
+  return trigger;
+}
 
 describe("household access and identity",()=>{
   it("shows both complete 80-character names, including self, without exposing IDs",async()=>{
@@ -30,11 +37,10 @@ describe("household access and identity",()=>{
 
   it("requires an explicit confirmation for removal and restores focus on cancel",async()=>{
     render(<HouseholdManager {...props()}/>);
-    const trigger=await screen.findByRole("button",{name:/^Remover /});
-    fireEvent.click(trigger);
-    const confirmation=screen.getByRole("region",{name:"Confirmar alteração de acesso"});
+    const trigger = await memberAction("Remover pessoa");
+    const confirmation=screen.getByRole("dialog",{name:"Remover pessoa?"});
     expect(within(confirmation).getByText(other.displayName!)).toBeTruthy();
-    expect(document.activeElement).toBe(within(confirmation).getByRole("button",{name:"Cancelar"}));
+    expect(document.activeElement).toBe(within(confirmation).getByRole("heading",{name:"Remover pessoa?"}));
     expect(data.remove).not.toHaveBeenCalled();
     fireEvent.click(within(confirmation).getByRole("button",{name:"Cancelar"}));
     await waitFor(()=>expect(document.activeElement).toBe(trigger));
@@ -44,32 +50,32 @@ describe("household access and identity",()=>{
   it("keeps a failed removal visible and retries only the identified household/member",async()=>{
     data.remove.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const input=props();render(<HouseholdManager {...input}/>);
-    fireEvent.click(await screen.findByRole("button",{name:/^Remover /}));
-    fireEvent.click(screen.getByRole("button",{name:"Confirmar remover pessoa"}));
+    await memberAction("Remover pessoa");
+    fireEvent.click(screen.getByRole("button",{name:"Remover pessoa"}));
     expect(await screen.findByText(/Não foi possível concluir a alteração/)).toBeTruthy();
-    expect(screen.getByRole("region",{name:"Confirmar alteração de acesso"})).toBeTruthy();
+    expect(screen.getByRole("dialog",{name:"Remover pessoa?"})).toBeTruthy();
     expect(input.notify).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button",{name:"Confirmar remover pessoa"}));
+    fireEvent.click(screen.getByRole("button",{name:"Remover pessoa"}));
     await waitFor(()=>expect(input.notify).toHaveBeenCalledWith("Pessoa removida da casa."));
     expect(data.remove.mock.calls).toEqual([[house.id,other.userId],[house.id,other.userId]]);
   });
 
   it("confirms promotion before sending the new role",async()=>{
     render(<HouseholdManager {...props()}/>);
-    fireEvent.change(await screen.findByRole("combobox",{name:/^Papel de /}),{target:{value:"admin"}});
+    await memberAction("Alterar papel");
     expect(data.role).not.toHaveBeenCalled();
     expect(screen.getByText("O novo papel será Administrador.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button",{name:"Confirmar alterar papel"}));
+    fireEvent.click(within(screen.getByRole("dialog",{name:"Alterar papel"})).getByRole("button",{name:"Alterar papel"}));
     await waitFor(()=>expect(data.role).toHaveBeenCalledWith(house.id,other.userId,"admin"));
   });
 
   it("confirms transfer with the full name and the resulting owner role",async()=>{
     render(<HouseholdManager {...props()}/>);
-    fireEvent.click(await screen.findByRole("button",{name:/^Transferir propriedade para/}));
-    const panel=screen.getByRole("region",{name:"Confirmar alteração de acesso"});
+    await memberAction("Transferir propriedade");
+    const panel=screen.getByRole("dialog",{name:"Transferir propriedade?"});
     expect(within(panel).getByText(other.displayName!)).toBeTruthy();
-    expect(within(panel).getByText(/Você passará a administrador/)).toBeTruthy();
-    fireEvent.click(within(panel).getByRole("button",{name:"Confirmar transferir propriedade"}));
+    expect(within(panel).getByText(/Você passará a ser administrador/)).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button",{name:"Transferir propriedade"}));
     await waitFor(()=>expect(data.transfer).toHaveBeenCalledWith(house.id,other.userId));
   });
 
@@ -80,7 +86,7 @@ describe("household access and identity",()=>{
     expect(screen.queryByRole("combobox",{name:/^Papel de /})).toBeNull();
     expect(screen.queryByRole("button",{name:/^Transferir propriedade/})).toBeNull();
     expect(screen.queryByRole("button",{name:new RegExp(`^Remover ${prefix}`)})).toBeNull();
-    expect(screen.queryByRole("button",{name:/^Remover Pessoa membro/})!==null).toBe(role==="admin");
+    expect(screen.queryByRole("button",{name:"Ações de Pessoa membro"})!==null).toBe(role==="admin");
     expect(screen.queryByRole("button",{name:"Criar convite"})!==null).toBe(role==="admin");
     if(role==="member")expect(data.invites).not.toHaveBeenCalled();
   });
@@ -88,13 +94,14 @@ describe("household access and identity",()=>{
   it("protects the last owner and confirms a member's exit",async()=>{
     const input=props();const {rerender}=render(<HouseholdManager {...input}/>);
     await screen.findByText(other.displayName!);
-    expect((screen.getByRole("button",{name:"Sair desta casa"}) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button",{name:/^Transfira a propriedade/}));
+    fireEvent.click(within(screen.getByRole("dialog",{name:"Transfira a propriedade antes de sair"})).getByRole("button",{name:"Entendi"}));
     expect(data.leave).not.toHaveBeenCalled();
     data.members.mockResolvedValue([{...self,role:"member"}]);
     rerender(<HouseholdManager {...input} activeHousehold={{...house,role:"member"}}/>);
     await waitFor(()=>expect((screen.getByRole("button",{name:"Sair desta casa"}) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button",{name:"Sair desta casa"}));
-    fireEvent.click(screen.getByRole("button",{name:"Confirmar sair desta casa"}));
+    fireEvent.click(within(screen.getByRole("dialog",{name:"Sair desta casa?"})).getByRole("button",{name:"Sair desta casa"}));
     await waitFor(()=>expect(data.leave).toHaveBeenCalledWith(house.id));
     expect(input.onClose).toHaveBeenCalled();
   });
@@ -103,12 +110,16 @@ describe("household access and identity",()=>{
     const input=props();let release!:(value:boolean)=>void;
     input.onSelect=vi.fn(()=>new Promise<boolean>(resolve=>{release=resolve;}));
     render(<HouseholdManager {...input}/>);
-    fireEvent.change(screen.getByRole("combobox",{name:"Selecionar casa"}),{target:{value:"house-b"}});
-    fireEvent.change(screen.getByRole("combobox",{name:"Selecionar casa"}),{target:{value:"house-b"}});
+    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: false } as MediaQueryList);
+    fireEvent.click(screen.getByRole("button",{name:"Trocar casa"}));
+    const picker = screen.getByRole("dialog",{name:"Trocar casa"});
+    const option = within(picker).getByRole("button",{name:/^Outra casa/});
+    fireEvent.click(option);
+    fireEvent.click(option);
     expect(input.onSelect).toHaveBeenCalledTimes(1);
     release(false);
-    expect(await screen.findByText(/A casa atual foi mantida/)).toBeTruthy();
-    expect((screen.getByRole("combobox",{name:"Selecionar casa"}) as HTMLSelectElement).value).toBe("house-a");
+    expect(await within(picker).findByText(/A casa atual foi mantida/)).toBeTruthy();
+    expect(within(picker).getByRole("button",{name:/^Casa de teste/}).getAttribute("aria-current")).toBe("true");
     expect(input.onClose).not.toHaveBeenCalled();
   });
 
@@ -148,7 +159,7 @@ describe("household invitations",()=>{
     expect(screen.queryByRole("textbox",{name:"Link do convite"})).toBeNull();
     fireEvent.click(screen.getByRole("button",{name:"Revogar"}));
     expect(data.revoke).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button",{name:"Confirmar revogar convite"}));
+    fireEvent.click(screen.getByRole("button",{name:"Revogar convite"}));
     await waitFor(()=>expect(data.revoke).toHaveBeenCalledWith(invite.id));
   });
 
