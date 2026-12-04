@@ -43,11 +43,13 @@
 [data-purchase-sheet] .body { scrollbar-gutter:auto; }
 [data-purchase-sheet] .footer { padding-block:var(--space-3); }
 @media (max-width:639px) {
-  .dialog:has([data-purchase-sheet]) { top:var(--purchase-sheet-viewport-top,0px); height:var(--purchase-sheet-viewport-height,100dvh); }
+  .dialog:has([data-purchase-sheet]) { top:var(--purchase-sheet-viewport-top,0px); bottom:auto; height:var(--purchase-sheet-viewport-height,100dvh); }
   .panel:where([data-purchase-sheet]) { max-width:none; max-height:calc(var(--purchase-sheet-viewport-height,100dvh) * .94); border-radius:16px 16px 0 0; }
   [data-purchase-sheet] .header { padding-top:36px; }
   [data-purchase-sheet] .header::before { content:""; position:absolute; top:11px; left:calc(50% - 16px); width:32px; height:4px; border-radius:var(--radius-control); background:var(--color-line-strong); }
   [data-purchase-sheet] .header h2 { font-size:18px; }
   [data-purchase-sheet] .header > button { inset-block-start:26px; inset-inline-end:10px; }
   [data-purchase-sheet] .footer { padding-bottom:calc(var(--space-3) + env(safe-area-inset-bottom)); }
+  .dialog[data-sheet-keyboard] .panel[data-purchase-sheet] { max-height:100%; }
+  .dialog[data-sheet-keyboard] .panel[data-purchase-sheet] .footer { padding-bottom:var(--space-3); }
 }

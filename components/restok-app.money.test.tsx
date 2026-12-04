@@ -13,6 +13,46 @@ async function openEditor() {
   fireEvent.click(screen.getByRole("button",{name:"Editar Produto recorrente"}));
   return screen.findByRole("dialog",{name:"Produto recorrente"});
 }
+it("restores an unfinished item edit after closing, without writing it", async () => {
+  let dialog = await openEditor();
+  fireEvent.change(within(dialog).getByLabelText("Preço unitário"), { target: { value: "12," } });
+  fireEvent.change(within(dialog).getByLabelText("Quantidade"), { target: { value: "" } });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Fechar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(persistList).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole("button", { name: "Editar Produto recorrente" }));
+  dialog = await screen.findByRole("dialog", { name: "Produto recorrente" });
+  expect((within(dialog).getByLabelText("Preço unitário") as HTMLInputElement).value).toBe("12,");
+  expect((within(dialog).getByLabelText("Quantidade") as HTMLInputElement).value).toBe("");
+});
+
+it("restores a new item on Escape and clears its draft after adding it", async () => {
+  render(<RestokApp />);
+  await screen.findByRole("button", { name: "Perfil de Ana" });
+  const open = () => fireEvent.click(screen.getByRole("button", { name: "Adicionar item à compra" }));
+  open();
+  const dialog = await screen.findByRole("dialog", { name: "Adicionar item" });
+  fireEvent.change(within(dialog).getByLabelText("Nome do produto"), { target: { value: "Iogurte QA" } });
+  fireEvent.change(within(dialog).getByLabelText("Quantidade"), { target: { value: "4" } });
+  fireEvent.change(within(dialog).getByLabelText("Preço unitário (opcional)"), { target: { value: "3,50" } });
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(persistList).not.toHaveBeenCalled();
+
+  open();
+  const restored = await screen.findByRole("dialog", { name: "Adicionar item" });
+  expect((within(restored).getByLabelText("Nome do produto") as HTMLInputElement).value).toBe("Iogurte QA");
+  expect((within(restored).getByLabelText("Quantidade") as HTMLInputElement).value).toBe("4");
+  expect((within(restored).getByLabelText("Preço unitário (opcional)") as HTMLInputElement).value).toBe("3,50");
+  fireEvent.click(within(restored).getByRole("button", { name: "Adicionar à compra" }));
+  await waitFor(() => expect(persistList).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  open();
+  const clean = await screen.findByRole("dialog", { name: "Adicionar item" });
+  expect((within(clean).getByLabelText("Nome do produto") as HTMLInputElement).value).toBe("");
+});
+
 it.each([["0,00",0],["1.234,50",1234.5]])("saves %s as a known purchased price", async (raw,value) => {
   const dialog=await openEditor();
   expect(within(dialog).getByText(/Anterior R\$/)).toBeTruthy();

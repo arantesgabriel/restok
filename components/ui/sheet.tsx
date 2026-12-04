@@ -12,21 +12,23 @@ export function Sheet({title,titleIcon,description,children,onClose,wide=false,f
     const dialog = panel.current?.closest("dialog");
     if (!fitKeyboard || !viewport || !dialog) return;
     const fitViewport = () => {
-      const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 140;
-      if (keyboard) {
+      if (Math.abs(viewport.scale - 1) < 0.01) {
         dialog.style.setProperty("--purchase-sheet-viewport-height", `${viewport.height}px`);
         dialog.style.setProperty("--purchase-sheet-viewport-top", `${viewport.offsetTop}px`);
       } else {
         dialog.style.removeProperty("--purchase-sheet-viewport-height");
         dialog.style.removeProperty("--purchase-sheet-viewport-top");
       }
+      dialog.toggleAttribute("data-sheet-keyboard", Math.abs(viewport.scale - 1) < 0.01 && window.innerHeight - viewport.height > 100);
     };
     fitViewport();
     viewport.addEventListener("resize", fitViewport);
     viewport.addEventListener("scroll", fitViewport);
+    window.addEventListener("resize", fitViewport);
     return () => {
       viewport.removeEventListener("resize", fitViewport);
       viewport.removeEventListener("scroll", fitViewport);
+      window.removeEventListener("resize", fitViewport);
     };
   }, [fitKeyboard]);
   return <AccessibleDialog titleId={id} onClose={onClose} className={`restok-theme ${styles.dialog}`}>

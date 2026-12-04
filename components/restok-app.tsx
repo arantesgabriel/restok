@@ -1,5 +1,6 @@
 "use client";
 
+import { PurchaseItemSheets } from "@/components/shopping/purchase-item-sheets";
 import { HistoryView } from "@/components/history/history-view";
 import type { HistoryPeriod } from "@/components/history/history-model";
 import { HistoryDetail } from "@/components/history/history-detail";
@@ -10,11 +11,9 @@ import { PurchaseHouseSwitcher } from "@/components/app/purchase-house-switcher"
 import shellStyles from "@/components/app/app-shell.module.css";
 import { HouseholdManager } from "@/components/households/household-manager";
 import { HouseholdOnboarding } from "@/components/households/household-onboarding";
-import { AddItemSheet } from "@/components/shopping/add-item-sheet";
 import { BudgetEditorSheet } from "@/components/shopping/budget-editor-sheet";
 import { CompleteSheet } from "@/components/shopping/complete-sheet";
 import { ConfirmFinishSheet } from "@/components/shopping/confirm-finish-sheet";
-import { ItemEditorSheet } from "@/components/shopping/item-editor-sheet";
 import { NewPurchaseSheet } from "@/components/shopping/new-purchase-sheet";
 import { ShoppingDock } from "@/components/shopping/shopping-dock";
 import { ShoppingView } from "@/components/shopping/shopping-view";
@@ -685,8 +684,11 @@ export default function RestokApp() {
     overlays={<>{toast && !toastError ? <Toast message={toast} onDismiss={() => setToast(null)} transient visuallyHidden={keyboardOpen}/> : null}
     {profileEditorOpen ? <ProfileEditorSheet purchase={screen === "shop"} name={profileName ?? ""} onClose={() => requestSheetClose(() => setProfileEditorOpen(false))} onSaved={(name) => { setProfileName(name); setToastError(false); setToast("Nome atualizado."); }} /> : null}
     {deleteItem ? <Sheet purchase title="Excluir item da compra?" description={deleteItem.name} onClose={()=>setDeleteItem(null)} footer={<><Button variant="secondary" onClick={()=>setDeleteItem(null)}>Cancelar</Button><Button variant="danger" className={shellStyles.purchaseDelete} onClick={confirmDeleteItem}>Excluir item</Button></>}><p>A exclusão afeta apenas esta compra. O produto continua no catálogo da casa.</p></Sheet> : null}
-    {editorItem ? <ItemEditorSheet item={editorItem} lists={state.lists} onClose={() => requestSheetClose(() => setEditorItem(null))} onSave={saveItem} /> : null}
-    {addItemOpen ? <AddItemSheet onClose={() => requestSheetClose(() => setAddItemOpen(false))} onAdd={addItem} /> : null}
+    {activeList && <PurchaseItemSheets key={JSON.stringify([storageKey, activeList.id])}
+      item={activeList.items.find(item => item.id === editorItem?.id)} lists={state.lists} addOpen={addItemOpen}
+      closeEditor={() => requestSheetClose(() => setEditorItem(null))}
+      closeAdd={() => requestSheetClose(() => setAddItemOpen(false))}
+      onSave={saveItem} onAdd={addItem} />}
     {newPurchaseOpen ? <NewPurchaseSheet purchase={screen === "shop"} products={state.products} activeList={activeList} onClose={() => requestSheetClose(() => setNewPurchaseOpen(false))} onCreate={createPurchase} /> : null}
     {finishOpen ? <ConfirmFinishSheet pending={pending} onClose={() => requestSheetClose(() => setFinishOpen(false))} onConfirm={finishPurchase} /> : null}
     {budgetEditor ? <BudgetEditorSheet list={budgetEditor} onClose={() => requestSheetClose(() => setBudgetEditor(null))} onSave={saveBudget} /> : null}
