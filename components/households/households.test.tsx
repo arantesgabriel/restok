@@ -180,6 +180,7 @@ describe("household onboarding",()=>{
     const input=onboarding();input.onActivate=vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     render(<HouseholdOnboarding {...input}/>);
     fireEvent.click(screen.getByRole("button",{name:"Criar casa"}));
+    fireEvent.click(await screen.findByRole("button",{name:"Ir para a casa"}));
     fireEvent.click(await screen.findByRole("button",{name:"Tentar carregar a casa"}));
     await waitFor(()=>expect(input.onActivate).toHaveBeenCalledTimes(2));
     expect(data.create).toHaveBeenCalledTimes(1);
@@ -188,8 +189,10 @@ describe("household onboarding",()=>{
   it("accepts an invitation and does not consume it again when activation is retried",async()=>{
     const input=onboarding();input.onActivate=vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(true);
     render(<HouseholdOnboarding {...input}/>);
+    fireEvent.click(screen.getByRole("radio",{name:"Entrar com convite"}));
     fireEvent.change(screen.getByRole("textbox",{name:"Código do convite"}),{target:{value:"fixture-token"}});
     fireEvent.click(screen.getByRole("button",{name:"Entrar na casa"}));
+    fireEvent.click(await screen.findByRole("button",{name:"Ir para a casa"}));
     fireEvent.click(await screen.findByRole("button",{name:"Tentar carregar a casa"}));
     await waitFor(()=>expect(input.onActivate).toHaveBeenCalledTimes(2));
     expect(data.accept.mock.calls).toEqual([["fixture-token"]]);
@@ -197,11 +200,13 @@ describe("household onboarding",()=>{
   it("keeps invalid/expired/used/revoked invitation failure visible and permits a new code",async()=>{
     data.accept.mockResolvedValueOnce(null).mockResolvedValueOnce("joined-house");
     const input=onboarding();render(<HouseholdOnboarding {...input}/>);
+    fireEvent.click(screen.getByRole("radio",{name:"Entrar com convite"}));
     const field=screen.getByRole("textbox",{name:"Código do convite"});
     fireEvent.change(field,{target:{value:"bad-token"}});fireEvent.click(screen.getByRole("button",{name:"Entrar na casa"}));
     expect(await screen.findByText(/inválido, expirou, já foi usado ou foi revogado/)).toBeTruthy();
     expect(input.onActivate).not.toHaveBeenCalled();
     fireEvent.change(field,{target:{value:"new-token"}});fireEvent.click(screen.getByRole("button",{name:"Entrar na casa"}));
+    fireEvent.click(await screen.findByRole("button",{name:"Ir para a casa"}));
     await waitFor(()=>expect(input.onActivate).toHaveBeenCalledWith("joined-house"));
   });
 });

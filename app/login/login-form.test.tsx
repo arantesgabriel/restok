@@ -219,6 +219,7 @@ describe("login form", () => {
   it("asks for an email before sending a reset link", () => {
     render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Esqueceu a senha?" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Esqueceu a senha?" }));
     expect(screen.getByRole("alert").textContent).toBe("Informe o email para receber o link de redefinição.");
     expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
     expect(emailInput().getAttribute("aria-invalid")).toBe("true");
@@ -230,6 +231,7 @@ describe("login form", () => {
     render(<LoginForm />);
     fireEvent.change(emailInput(), { target: { value: " casa@example.com " } });
     fireEvent.click(screen.getByRole("button", { name: "Esqueceu a senha?" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Esqueceu a senha?" }));
 
     const pending = await screen.findByRole("button", { name: "Enviando…" });
     expect((pending as HTMLButtonElement).disabled).toBe(true);
@@ -241,7 +243,7 @@ describe("login form", () => {
 
     finish({ error: null });
     expect(await screen.findByText(
-      "Se esse email estiver cadastrado, enviaremos um link para redefinir a senha.",
+      "Se houver uma conta vinculada a esse e-mail, você receberá um link para redefinir sua senha.",
     )).toBeTruthy();
   });
 
@@ -250,6 +252,7 @@ describe("login form", () => {
     render(<LoginForm />);
     fireEvent.change(emailInput(), { target: { value: "casa@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Esqueceu a senha?" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Esqueceu a senha?" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(
       "Não foi possível enviar o link agora. Confira o email e tente novamente.",
     ));
@@ -259,6 +262,7 @@ describe("login form", () => {
     render(<LoginForm />);
     fireEvent.change(emailInput(), { target: { value: "casa@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Esqueceu a senha?" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Esqueceu a senha?" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(
       "Não foi possível enviar o link. Verifique sua conexão e tente novamente.",
     ));
@@ -270,7 +274,7 @@ describe("login form", () => {
     render(<LoginForm />);
     expect(emailInput().value).toBe("casa@example.com");
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Lembrar email" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lembrar e-mail" }));
     fillCredentials("outra@example.com");
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/app"));
@@ -321,6 +325,7 @@ describe("login form", () => {
 
     fireEvent.change(emailInput(), { target: { value: "casa@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Esqueceu a senha?" }));
+    fireEvent.submit(screen.getByRole("form", { name: "Esqueceu a senha?" }));
     expect(screen.getByRole("alert").textContent).toBe("A autenticação está indisponível no momento. Tente novamente mais tarde.");
   });
 
@@ -357,7 +362,7 @@ describe("login form", () => {
 
   it("server-renders the login page without throwing", () => {
     const html = renderToString(createElement(LoginPage));
-    expect(html).toContain("Cada pessoa tem sua conta");
+    expect(html).toContain("Lista de compras");
     expect(html).toContain("Entre na sua conta");
     expect(html).not.toContain("Experimentar com dados de exemplo");
   });
@@ -391,8 +396,8 @@ describe("login form", () => {
     auth.resetPasswordForEmail.mockImplementation(()=>new Promise(()=>{}));
     render(<LoginForm />);fillCredentials();
     fireEvent.click(screen.getByRole("button",{name:"Esqueceu a senha?"}));
-    fireEvent.submit(screen.getByRole("form",{name:"Entre na sua conta"}));
-    fireEvent.click(screen.getByRole("button",{name:"Criar conta"}));
+    fireEvent.submit(screen.getByRole("form",{name:"Esqueceu a senha?"}));
+    expect(screen.queryByRole("button",{name:"Criar conta"})).toBeNull();
     expect(auth.signInWithPassword).not.toHaveBeenCalled();
     expect(auth.resetPasswordForEmail).toHaveBeenCalledTimes(1);
   });
@@ -420,6 +425,7 @@ describe("login form", () => {
   it("rejects a malformed recovery email before contacting the service", () => {
     render(<LoginForm />);fillCredentials("invalido");
     fireEvent.click(screen.getByRole("button",{name:"Esqueceu a senha?"}));
+    fireEvent.submit(screen.getByRole("form",{name:"Esqueceu a senha?"}));
     expect(screen.getByRole("alert").textContent).toContain("email válido");
     expect(auth.resetPasswordForEmail).not.toHaveBeenCalled();
   });

@@ -44,11 +44,11 @@ describe("household boot and activation", () => {
     remote.invite.mockResolvedValueOnce("b").mockResolvedValue(null);
     window.history.replaceState(null, "", `/app?invite=${"b".repeat(36)}#home`);
     render(<StrictMode><RestokApp /></StrictMode>);
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para a casa" }));
     await screen.findByRole("button", { name: "Editar Somente casa b" });
     expect(remote.invite).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem(preference())).toBe("b");
     expect(window.location.search).toBe("");
-    expect(screen.getAllByRole("status").some(node => /Convite aceito/.test(node.textContent ?? ""))).toBe(true);
   });
   it("restores the second authorized household after a fresh mount without an invite", async () => {
     localStorage.setItem(preference(), "b");
@@ -74,7 +74,8 @@ describe("household boot and activation", () => {
     localStorage.setItem(preference(), "a");
     remote.invite.mockResolvedValue("b");
     window.history.replaceState(null, "", `/app?invite=${"b".repeat(36)}#home`);
-    await open();
+    render(<RestokApp />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ir para a casa" }));
     expect(remote.resolve).toHaveBeenCalledWith("b");
     expect(screen.getByRole("button", { name: "Editar Somente casa b" })).toBeTruthy();
     expect(localStorage.getItem(preference())).toBe("b");

@@ -11,6 +11,8 @@ import { AppShell } from "@/components/app/app-shell";
 import { PurchaseHouseSwitcher } from "@/components/app/purchase-house-switcher";
 import shellStyles from "@/components/app/app-shell.module.css";
 import { HouseholdManager } from "@/components/households/household-manager";
+import { completeSignupNavigation, consumeSignupNavigation } from "@/components/auth/signup-motion";
+import { HouseholdConfirmation } from "@/components/households/household-confirmation";
 import { HouseholdOnboarding } from "@/components/households/household-onboarding";
 import { BudgetEditorSheet } from "@/components/shopping/budget-editor-sheet";
 import { CompleteSheet } from "@/components/shopping/complete-sheet";
@@ -94,6 +96,8 @@ export default function RestokApp() {
   const [profileEmail, setProfileEmail] = useState<string | null>(null);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [onboarding, setOnboarding] = useState(false);
+  const [animateOnboarding, setAnimateOnboarding] = useState(false);
+  const [joinedFromLink, setJoinedFromLink] = useState(false);
   const [onboardingInvite, setOnboardingInvite] = useState("");
   const [onboardingInviteFailed, setOnboardingInviteFailed] = useState(false);
   const [loadingHousehold, setLoadingHousehold] = useState<{ name: string; arrived?: boolean } | null>(null);
@@ -146,6 +150,7 @@ export default function RestokApp() {
   const [snapshotFailed, setSnapshotFailed] = useState(false);
   const [revalidationVersion, setRevalidationVersion] = useState(0);
   const activeUserIdRef = useRef<string | null>(null);
+  useEffect(() => { if (hydrated) completeSignupNavigation(); }, [hydrated]);
   const invitationBootRef = useRef<{ token: string; result: Promise<string | null> } | null>(null);
   const activeStorageKeyRef = useRef<string | null>(null);
   const writeOperationsRef = useRef<WriteOperation[]>([]);
@@ -255,15 +260,14 @@ export default function RestokApp() {
       }
       const acceptedHouseholdId = invite && invitationBootRef.current?.token === invite ? await invitationBootRef.current.result : null;
       const inviteFailed = Boolean(invite && isSupabaseConfigured && !acceptedHouseholdId);
+      const context = await resolveRemoteContext(acceptedHouseholdId ?? undefined);
+      if (cancelled) return;
       if (invite || params.has("flow")) {
         const inviteUrl = new URL(window.location.href);
         inviteUrl.searchParams.delete("invite");
         inviteUrl.searchParams.delete("flow");
         window.history.replaceState({}, "", `${inviteUrl.pathname}${inviteUrl.search}${inviteUrl.hash}`);
       }
-
-      const context = await resolveRemoteContext(acceptedHouseholdId ?? undefined);
-      if (cancelled) return;
       if (!context) {
         const [availableHouseholds, identity] = await Promise.all([loadUserHouseholds(), loadCurrentProfile()]);
         if (cancelled) return;
@@ -275,6 +279,7 @@ export default function RestokApp() {
           setProfileEmail(identity.email);
           setOnboardingInvite(inviteFailed ? invite ?? "" : "");
           setOnboardingInviteFailed(inviteFailed);
+          setAnimateOnboarding(consumeSignupNavigation());
           setOnboarding(true);
           setStorageKey(null);
           setSyncWarning(null);
@@ -292,6 +297,7 @@ export default function RestokApp() {
         return;
       }
 
+      consumeSignupNavigation();
       activeUserIdRef.current = context.userId;
       setProfileName(context.profileName);
       setProfileEmail(context.email);
@@ -339,7 +345,7 @@ export default function RestokApp() {
       }
       setHydrated(true);
       if (inviteFailed) showError("Este convite é inválido, expirou, já foi usado ou foi revogado.");
-      else if (acceptedHouseholdId) { setToastError(false); setToast("Convite aceito. Esta casa está selecionada."); }
+      else if (acceptedHouseholdId === context.householdId) setJoinedFromLink(true);
       else if (previouslySelectedHouseholdId && previouslySelectedHouseholdId !== context.householdId) showError(`A casa selecionada não está mais disponível. Mostrando ${context.householdName}.`);
     };
     void boot().catch(() => {
@@ -664,16 +670,16 @@ export default function RestokApp() {
   };
   const signOut = async () => {
     const client = getSupabaseBrowserClient();
-    if (!client) return;
+    if (!client) return false;
     try {
       const { error } = await client.auth.signOut();
       if (error) {
         showError("Não foi possível encerrar a sessão. Tente novamente.");
-        return;
+        return false;
       }
     } catch {
       showError("Não foi possível encerrar a sessão. Tente novamente.");
-      return;
+      return false;
     }
 
     if (activeUserIdRef.current) clearRemoteStateCaches(browserStorage, activeUserIdRef.current);
@@ -682,12 +688,14 @@ export default function RestokApp() {
     activeStorageKeyRef.current = null;
     setStorageKey(null);
     window.location.replace("/login");
+    return true;
   };
 
     const profileLabel = profileName || profileEmail || "Conta";
     const profileInitials = profileName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("pt-BR") || profileEmail?.[0]?.toLocaleUpperCase("pt-BR") || "C";
     if (!hydrated) return <main className="mx-auto max-w-lg px-5"><Skeleton label="Carregando seus dados…" rows={4}/></main>;
-    if (onboarding) return <HouseholdOnboarding profileName={profileName} email={profileEmail} inviteToken={onboardingInvite} inviteFailed={onboardingInviteFailed} onActivate={activateHousehold} />;
+    if (joinedFromLink) return <HouseholdConfirmation kind="invite" onContinue={() => setJoinedFromLink(false)} />;
+    if (onboarding) return <HouseholdOnboarding animate={animateOnboarding} onSignOut={signOut} profileName={profileName} email={profileEmail} inviteToken={onboardingInvite} inviteFailed={onboardingInviteFailed} onActivate={activateHousehold} />;
   return <AppShell screen={screen} onChange={next=>{setScreen(next);setHistoryDetail(null);}} keyboardOpen={keyboardOpen} householdLoading={loadingHousehold ? loadingHousehold.arrived ? "arrived" : "loading" : undefined}
     accountInitials={profileInitials} onProfileOpen={()=>setProfileEditorOpen(true)}
     houseName={activeHousehold?.name ?? "Casa"} onHouseOpen={() => setHouseholdManagerOpen(true)}

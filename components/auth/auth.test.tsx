@@ -21,13 +21,13 @@ describe("password reset",()=>{
     expect(input.minLength).toBe(6);expect(input.autocomplete).toBe("new-password");
     fireEvent.click(screen.getByRole("button",{name:"Mostrar nova senha"}));expect(input.type).toBe("text");expect((screen.getByLabelText("Confirme a nova senha") as HTMLInputElement).type).toBe("password");
   });
-  it("locks duplicate submissions and only navigates after confirmed update",async()=>{
+  it("locks duplicate submissions and offers navigation after confirmed update",async()=>{
     let finish!:(value:{error:null})=>void;remote.update.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));const form=reset();fireEvent.submit(form);fireEvent.submit(form);
     expect(remote.update).toHaveBeenCalledTimes(1);expect(remote.replace).not.toHaveBeenCalled();expect(screen.getByRole("status").textContent).toBe("Salvando…");
-    finish({error:null});await waitFor(()=>expect(remote.replace).toHaveBeenCalledWith("/app?flow=onboarding"));
+    finish({error:null});expect(await screen.findByRole("heading",{name:"Senha atualizada"})).toBe(document.activeElement);expect(screen.getByRole("link",{name:"Continuar para o Restok"}).getAttribute("href")).toBe("/app?flow=onboarding");
   });
   it("explains expired or used links without leaving and permits retry",async()=>{
-    remote.update.mockResolvedValueOnce({error:{message:"expired"}});const form=reset();fireEvent.submit(form);expect((await screen.findByRole("alert")).textContent).toContain("expirou ou já foi usado");expect(remote.replace).not.toHaveBeenCalled();fireEvent.submit(form);await waitFor(()=>expect(remote.replace).toHaveBeenCalledOnce());
+    remote.update.mockResolvedValueOnce({error:{message:"expired"}});const form=reset();fireEvent.submit(form);expect((await screen.findByRole("alert")).textContent).toContain("expirou ou já foi usado");expect(remote.replace).not.toHaveBeenCalled();fireEvent.submit(form);expect(await screen.findByRole("heading",{name:"Senha atualizada"})).toBeTruthy();
   });
   it.each([false,true])("handles unavailable service or transport failure (%s)",async(configured)=>{
     remote.configured=configured;remote.update.mockRejectedValue(new Error("offline"));fireEvent.submit(reset());expect((await screen.findByRole("alert")).textContent).toContain(configured ? "conexão" : "indisponível");expect(remote.replace).not.toHaveBeenCalled();expect((screen.getByRole("button",{name:"Atualizar senha"}) as HTMLButtonElement).disabled).toBe(false);

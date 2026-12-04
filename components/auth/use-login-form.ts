@@ -2,6 +2,7 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { navigateAfterSignup } from "./signup-motion";
 import { safeInternalPath, signupDestination } from "@/lib/auth/redirect";
 const rememberedEmailKey="restok-login-email";
 const credentialError="Email ou senha inválidos. Confira os dados e tente novamente.";
@@ -20,12 +21,14 @@ export function useLoginForm() {
   const [error,setError]=useState<string|null>(null);
   const [loading,setLoading]=useState(false);
   const [resetting,setResetting]=useState(false);
+  const [recovery,setRecovery]=useState<"request"|"sent"|null>(null);
   const [accountCreated,setAccountCreated]=useState(false);
   const [nextPath,setNextPath]=useState("/app");
   useEffect(()=>{
     const params=new URLSearchParams(window.location.search);
     setNextPath(safeInternalPath(params.get("next")));
     const code=params.get("auth");
+    if(params.get("flow")==="recovery")setRecovery("request");
     if(code==="unavailable")setError("A autenticação está indisponível no momento. Tente novamente mais tarde.");
     else if(code==="invalid-link"||code==="exchange-failed")setError("Este link expirou ou já foi usado. Solicite um novo link e tente novamente.");
     else if(code==="confirmation-failed")setError("Não foi possível confirmar seu email. Solicite um novo link de confirmação.");
@@ -45,11 +48,18 @@ export function useLoginForm() {
       const result=isSignUp ? await client.auth.signUp({email:cleanEmail,password,options:{emailRedirectTo:`${window.location.origin}/auth/callback?flow=signup&next=${encodeURIComponent(nextPath)}`,data:{full_name:name.trim()}}}) : await client.auth.signInWithPassword({email:cleanEmail,password});
       if(result.error||(!isSignUp&&!result.data.session))setError(isSignUp ? signupError : credentialError);
       else if(isSignUp&&!result.data.session){remember(cleanEmail);setMessage("Conta criada. Confirme seu email para continuar.");setAccountCreated(true);setPassword("");}
-      else{remember(cleanEmail);navigating=true;router.push(isSignUp ? signupDestination(nextPath) : nextPath);}
+      else {
+        remember(cleanEmail);
+        navigating=true;
+        const destination=isSignUp ? signupDestination(nextPath) : nextPath;
+        if(isSignUp && /^\/app(?:\?|$)/.test(destination))navigateAfterSignup(() => router.push(destination));
+        else router.push(destination);
+      }
     }catch{setError("Não foi possível concluir a autenticação. Verifique sua conexão e tente novamente.");}
     finally{if(!navigating){lock.current=false;setLoading(false);}}
   };
-  const sendReset=async()=>{
+  const sendReset=async(event:FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();
     if(lock.current)return;setError(null);setMessage(null);
     const cleanEmail=email.trim();
     if(!cleanEmail){setError(missingEmailError);return;}
@@ -60,11 +70,17 @@ export function useLoginForm() {
       if(!client){setError("A autenticação está indisponível no momento. Tente novamente mais tarde.");return;}
       const result=await client.auth.resetPasswordForEmail(cleanEmail,{redirectTo:`${window.location.origin}/auth/callback?flow=recovery`});
       if(result.error)setError("Não foi possível enviar o link agora. Confira o email e tente novamente.");
-      else setMessage("Se esse email estiver cadastrado, enviaremos um link para redefinir a senha.");
+      else setRecovery("sent");
     }catch{setError("Não foi possível enviar o link. Verifique sua conexão e tente novamente.");}
     finally{lock.current=false;setResetting(false);}
   };
+  const showRecovery=(step:typeof recovery)=>{
+    if(lock.current)return;
+    setError(null);
+    setPassword("");
+    setRecovery(step);
+  };
   const switchMode=()=>{if(lock.current)return;setError(null);setMessage(null);setAccountCreated(false);setIsSignUp(!isSignUp);setPassword("");};
-  return {email,setEmail,password,setPassword,name,setName,rememberEmail,setRememberEmail,isSignUp,message,error,loading,resetting,accountCreated,successTitleRef,submit,sendReset,switchMode,
+  return {email,setEmail,password,setPassword,name,setName,rememberEmail,setRememberEmail,isSignUp,message,error,loading,resetting,accountCreated,successTitleRef,submit,sendReset,switchMode,recovery,showRecovery,
     busy:loading||resetting,emailInvalid:error===missingEmailError||error===credentialError||error===signupError||Boolean(error?.startsWith("Informe um email válido")),passwordInvalid:error===credentialError||error===signupError};
 }

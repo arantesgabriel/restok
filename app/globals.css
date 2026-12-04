@@ -2,3 +2,14 @@
 @import "../styles/motion.css";
 @import "../styles/reset.css";
 @tailwind utilities;
+@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(restok-signup-form),
+  ::view-transition-group(restok-signup-panel) {
+    animation-duration: 660ms;
+    animation-timing-function: cubic-bezier(.22,.85,.25,1);
+  }
+  ::view-transition-old(restok-signup-form),
+  ::view-transition-old(restok-signup-panel) { animation-duration: 180ms; }
+  ::view-transition-new(restok-signup-form),
+  ::view-transition-new(restok-signup-panel) { animation-duration: 380ms; animation-delay: 120ms; animation-fill-mode: both; }
+}
