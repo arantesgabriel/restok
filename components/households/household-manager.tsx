@@ -180,7 +180,7 @@ export function HouseholdManager(props: ManagerProps & { inline?: boolean }) {
         : view.loadError ? <p className={styles.stateCard}>Convites indisponíveis até recarregar as pessoas.</p>
         : view.invites.length ? <ul className={styles.invites}>{view.invites.map(invite => {
           const status = inviteStatus(invite);
-          return <li key={invite.id}>
+          return <li key={invite.id} data-household-placeholder>
             <div><p className={styles.name}>{status}</p><p className={styles.meta}>Criado em {formatDate(invite.createdAt)} · vence em {formatDate(invite.expiresAt)}</p></div>
             {status === "Ativo" && <Button variant="quiet" className={styles.quietAction} disabled={view.busy}
               onClick={() => open({ kind: "revoke", id: invite.id })}>Revogar</Button>}

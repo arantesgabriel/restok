@@ -43,7 +43,7 @@ export function PurchaseHouseSwitcher({ name, activeId, households, onSelect, on
     pending.current = true;
     setPendingId(id);
     try {
-      if (await onSelect(id) && mobileOpen) close();
+      if (await onSelect(id) && mobileOpen) setMobileOpen(false);
     } finally {
       pending.current = false;
       setPendingId(undefined);
@@ -69,7 +69,7 @@ export function PurchaseHouseSwitcher({ name, activeId, households, onSelect, on
         ...(onManage ? [{ label: "Gerenciar casas", icon: <Settings size={16} />, separator: true, onSelect: onManage }] : []),
       ]}
     >{textTrigger ? "Trocar casa" : <><House size={16} className={styles.triggerIcon} /><span className={styles.triggerName}>{name}</span><ChevronDown size={13} aria-hidden="true" /></>}</ActionMenu>
-    {mobileOpen ? <Sheet purchase title="Trocar casa" onClose={close}>
+    {mobileOpen ? <Sheet purchase title="Trocar casa" onClose={close} panelClassName={pendingId ? styles.pendingPicker : undefined}>
       {selectionError && <p role="alert">{selectionError}</p>}
       <ul className={styles.houses} aria-label="Suas casas">
         {options.map(({ household, selected, content }) => <li key={household.id}>

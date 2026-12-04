@@ -56,7 +56,7 @@ function HistoryItem({ item }: { item: ShoppingItem }) {
   const price = purchased ? item.unitPrice : undefined;
   const pending = item.status === "pending";
   return (
-    <div role="row" className={styles.item}>
+    <div role="row" className={styles.item} data-household-placeholder>
       <div role="cell" className={styles.itemName}>
         <h3>{item.name}</h3>
       </div>

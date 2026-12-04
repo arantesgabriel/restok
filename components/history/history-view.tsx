@@ -93,7 +93,7 @@ export function HistoryView({ lists, onOpen, returnToId, period, onPeriodChange 
             const { purchased, total } = historySummary(list);
             return (
               <li key={list.id}>
-                <button type="button" className={styles.record}
+                <button type="button" className={styles.record} data-history-record
                   ref={node => { if (node) rows.current.set(list.id, node); else rows.current.delete(list.id); }}
                   onClick={() => onOpen(list)}>
                   <span className={styles.recordInfo}>

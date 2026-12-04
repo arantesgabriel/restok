@@ -38,3 +38,5 @@
 @media (hover: hover) { .menu button:not(:disabled):hover, .house.house:not(:disabled):hover { background: var(--color-surface-brand); } }
 @media (max-width: 359px), (min-width: 1024px) { .triggerName { display: none; } }
 .textTrigger.textTrigger { background:transparent; border-color:transparent; color:var(--color-action); white-space:nowrap; padding-inline:8px; font-weight:500; font-size:13px; }
+.pendingPicker { visibility: hidden; }
+dialog:has(> .pendingPicker)::backdrop { background: transparent; }

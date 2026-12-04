@@ -96,7 +96,8 @@ export default function RestokApp() {
   const [onboarding, setOnboarding] = useState(false);
   const [onboardingInvite, setOnboardingInvite] = useState("");
   const [onboardingInviteFailed, setOnboardingInviteFailed] = useState(false);
-  const [loadingHousehold, setLoadingHousehold] = useState<{ name: string } | null>(null);
+  const [loadingHousehold, setLoadingHousehold] = useState<{ name: string; arrived?: boolean } | null>(null);
+  const finishHouseholdTransition = useCallback(() => setLoadingHousehold(null), []);
   const [householdActivationError, setHouseholdActivationError] = useState("");
   const householdActivationPending = useRef(false);
   const [householdManagerOpen, setHouseholdManagerOpen] = useState(false);
@@ -621,11 +622,13 @@ export default function RestokApp() {
     if (activeHouseholdId) {
       setLoadingHousehold({ name: households.find(household => household.id === householdId)?.name ?? "" });
     }
+    let activated = false;
     try {
-      return await loadAndActivateHousehold(householdId, activeStorageKeyRef.current);
+      activated = await loadAndActivateHousehold(householdId, activeStorageKeyRef.current);
+      return activated;
     } finally {
       householdActivationPending.current = false;
-      setLoadingHousehold(null);
+      setLoadingHousehold(current => activated && current ? { ...current, arrived: true } : null);
     }
   };
   const refreshMemberships = async () => {
@@ -685,7 +688,7 @@ export default function RestokApp() {
     const profileInitials = profileName?.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toLocaleUpperCase("pt-BR") || profileEmail?.[0]?.toLocaleUpperCase("pt-BR") || "C";
     if (!hydrated) return <main className="mx-auto max-w-lg px-5"><Skeleton label="Carregando seus dados…" rows={4}/></main>;
     if (onboarding) return <HouseholdOnboarding profileName={profileName} email={profileEmail} inviteToken={onboardingInvite} inviteFailed={onboardingInviteFailed} onActivate={activateHousehold} />;
-  return <AppShell screen={screen} onChange={next=>{setScreen(next);setHistoryDetail(null);}} keyboardOpen={keyboardOpen}
+  return <AppShell screen={screen} onChange={next=>{setScreen(next);setHistoryDetail(null);}} keyboardOpen={keyboardOpen} householdLoading={loadingHousehold ? loadingHousehold.arrived ? "arrived" : "loading" : undefined}
     accountInitials={profileInitials} onProfileOpen={()=>setProfileEditorOpen(true)}
     houseName={activeHousehold?.name ?? "Casa"} onHouseOpen={() => setHouseholdManagerOpen(true)}
     purchaseHouseSwitcher={<PurchaseHouseSwitcher name={activeHousehold?.name ?? "Casa"} activeId={activeHousehold?.id} households={households.length ? households : activeHousehold ? [activeHousehold] : []} onSelect={activateHousehold} selectionError={householdActivationError} onManage={() => setScreen("people")} />}
@@ -721,7 +724,7 @@ export default function RestokApp() {
     {completeList ? <CompleteSheet list={completeList} onClose={() => requestSheetClose(() => setCompleteList(null))} onHistory={() => requestSheetClose(() => { setCompleteList(null); setScreen("history"); })} /> : null}
     {productEditor ? <ProductEditorSheet product={productEditor === "new" ? undefined : productEditor} onClose={() => requestSheetClose(() => setProductEditor(null))} onSave={saveProduct} /> : null}
     {householdManagerOpen && activeHousehold ? <HouseholdManager key={activeHousehold.id} households={households.length ? households : [activeHousehold]} activeHousehold={activeHousehold} enabled={isSupabaseConfigured} onClose={() => requestSheetClose(() => setHouseholdManagerOpen(false))} onSelect={activateHousehold} onCreated={activateHousehold} onMembershipChanged={refreshMemberships} notify={setToast} /> : null}
-    {loadingHousehold && <HouseholdLoading name={loadingHousehold.name} />}
+    {loadingHousehold && <HouseholdLoading name={loadingHousehold.name} arrived={Boolean(loadingHousehold.arrived)} onFinish={finishHouseholdTransition} />}
 </>}
   >{historyDetail ? <HistoryDetail list={historyDetail} onBack={() => { setHistoryDetail(null); setScreen("history"); }} /> : screen === "history" ? <HistoryView period={historyPeriod} onPeriodChange={setHistoryPeriod} lists={state.lists} onOpen={setHistoryDetail} returnToId={historyReturnId} /> : screen === "people" && activeHousehold ? <HouseholdManager inline key={activeHousehold.id} households={households.length ? households : [activeHousehold]} activeHousehold={activeHousehold} enabled={isSupabaseConfigured} onClose={()=>setScreen("shop")} onSelect={activateHousehold} onCreated={activateHousehold} onMembershipChanged={refreshMemberships} notify={setToast}/> : screen === "home" ? <ProductsHome key={activeHouseholdId} products={state.products} categorySort={categorySort} onToggleCategorySort={toggleCategorySort} onAddProduct={() => setProductEditor("new")} onAddToPurchase={product=>{if(!activeList){setNewPurchaseOpen(true);return;}if(activeList.items.some(item=>item.status==="pending" && (item.productId===product.id || item.name===product.name))){setToastError(false);setToast("Este produto já está pendente na compra");return;}addItem({productId:product.id,name:product.name,category:product.category,quantity:product.defaultQuantity,status:"pending"},false);}} onToggleProduct={toggleProduct} onEditProduct={setProductEditor} /> : activeList ? <ShoppingView list={activeList} lists={state.lists} view={shoppingView} categorySort={categorySort} pending={pending} resultsRef={purchaseResultsRef} onToggleSort={toggleCategorySort} onPending={showPendingItems} onNew={()=>setNewPurchaseOpen(true)} onFinish={()=>setFinishOpen(true)} onBudget={()=>setBudgetEditor(activeList)} onAdd={()=>setAddItemOpen(true)} onEdit={setEditorItem} onPurchased={item=>setItemStatus(item,"purchased")} onAlreadyHave={item=>setItemStatus(item,"already_have")} onUndo={item=>setItemStatus(item,"pending")} onDelete={setDeleteItem}/> : <EmptyState variant="first-use" icon={<ShoppingBasket size={23}/>} title="Sua próxima compra começa aqui" description="Crie uma compra a partir dos produtos da casa." action={<Button onClick={()=>setNewPurchaseOpen(true)}><Plus size={17}/>Nova compra</Button>}/>}</AppShell>;
 }

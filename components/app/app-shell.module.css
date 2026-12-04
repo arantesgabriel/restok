@@ -218,3 +218,24 @@
 @media (min-width:1024px) {
   [data-people-shell] .workspace { max-width:calc(960px + 2 * var(--shell-gutter)); }
 }
+.sidebarMark { display: inline-flex; flex: 0 0 auto; }
+[data-household-loading] .sidebarMark { visibility: hidden; }
+
+/* Keep the geometry and number of rows from the active screen. */
+[data-household-loading=loading] .content :is([data-shopping-row], [data-product-row], [data-history-record], [data-household-member-row], [data-household-placeholder]) {
+  position: relative;
+}
+[data-household-loading=loading] .content :is([data-shopping-row], [data-product-row], [data-history-record], [data-household-member-row], [data-household-placeholder]) > * {
+  visibility: hidden;
+}
+[data-household-loading=loading] .content :is([data-shopping-row], [data-product-row], [data-history-record], [data-household-member-row], [data-household-placeholder])::after {
+  content: "";
+  position: absolute;
+  inset: 0 14px;
+  background:
+    linear-gradient(var(--color-line-strong), var(--color-line-strong)) left calc(50% - 6px) / min(42%, 13rem) 8px,
+    linear-gradient(var(--color-line), var(--color-line)) left calc(50% + 8px) / min(28%, 8rem) 6px,
+    linear-gradient(var(--color-line), var(--color-line)) right center / min(14%, 4rem) 8px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}

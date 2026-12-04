@@ -42,7 +42,7 @@ export function MemberRow({ member, houseName, role, busy, enabled, onAction }: 
   function label(option: typeof options[number]): ReactNode {
     return <span className={option.kind === "remove" ? styles.dangerText : undefined}>{option.label}</span>;
   }
-  return <li ref={row} className={styles.member}>
+  return <li ref={row} className={styles.member} data-household-member-row>
     <MemberIdentity member={member} />
     <span className={styles.desktopRole}>{roleLabel(member.role)}</span>
     {enabled && options.length > 0 && <ActionMenu label={`Ações de ${memberLabel(member)}`}

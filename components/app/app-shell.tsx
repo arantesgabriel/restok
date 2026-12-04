@@ -27,6 +27,7 @@ type AppShellProps = {
   dock?: ReactNode;
   overlays: ReactNode;
   keyboardOpen: boolean;
+  householdLoading?: "loading" | "arrived";
 };
 
 export function AppShell({
@@ -48,6 +49,7 @@ export function AppShell({
   dock,
   overlays,
   keyboardOpen,
+  householdLoading,
 }: AppShellProps) {
   const hasContext = context !== undefined && context !== null && context !== false;
   const hasDock = Boolean(dock);
@@ -86,10 +88,10 @@ export function AppShell({
       >
         Ir para o conteúdo
       </a>
-      <div className={styles.frame} data-purchase-shell={purchase || undefined} data-catalog-shell={catalog || undefined} data-history-shell={history || undefined} data-people-shell={people || undefined}>
+      <div className={styles.frame} data-household-loading={householdLoading} data-purchase-shell={purchase || undefined} data-catalog-shell={catalog || undefined} data-history-shell={history || undefined} data-people-shell={people || undefined}>
         <aside data-app-sidebar className={styles.sidebar}>
           <div className={styles.globalTop} data-has-house={Boolean(houseName && onHouseOpen) || undefined}>
-            <RestokIcon />
+            <span data-restok-sidebar-mark className={styles.sidebarMark}><RestokIcon /></span>
             {(purchase || catalog || history || people) && purchaseHouseSwitcher ? purchaseHouseSwitcher : houseName && onHouseOpen ? <HouseSwitcher name={houseName} onOpen={onHouseOpen} /> : null}
           </div>
           <div className={styles.sidebarNavigation}>

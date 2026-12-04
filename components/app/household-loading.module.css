@@ -14,20 +14,20 @@
 
 .overlay[open] { display: grid; place-items: center; }
 .overlay::backdrop {
-  background: rgb(var(--color-canvas-rgb) / .93);
-  backdrop-filter: blur(6px);
+  background: rgb(var(--color-canvas-rgb) / .6);
+  backdrop-filter: blur(2px);
+  transition: background 300ms ease-out, backdrop-filter 300ms ease-out;
 }
 
-.skeleton {
-  position: absolute;
-  inset-inline: var(--space-6);
-  inset-block-start: 16%;
-  width: min(calc(100% - 2 * var(--space-6)), 42rem);
-  margin-inline: auto;
-  opacity: .28;
-  pointer-events: none;
+.overlay:has(.loading[data-arrived])::backdrop {
+  background: transparent;
+  backdrop-filter: none;
 }
-.skeleton span { min-height: clamp(2rem, 6dvh, 3.5rem); }
+
+.loading { display: grid; justify-items: center; gap: 22px; }
+.logoSlot { width: 32px; height: 32px; }
+.travel { transform: scale(1.75); }
+.loading[data-arrived] .indicator { opacity: 0; }
 
 .label {
   position: absolute;
@@ -56,4 +56,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .indicator span { animation: none; opacity: 1; }
+  .overlay::backdrop { transition: none; }
 }
